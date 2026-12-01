@@ -1,0 +1,18 @@
+@font-face { font-family: 'Literata'; font-style: normal; font-weight: 400; font-display: block; src: url('/fonts/Literata-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Literata'; font-style: normal; font-weight: 500; font-display: block; src: url('/fonts/Literata-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Literata'; font-style: normal; font-weight: 600; font-display: block; src: url('/fonts/Literata-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Literata'; font-style: normal; font-weight: 700; font-display: block; src: url('/fonts/Literata-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Literata'; font-style: italic; font-weight: 400; font-display: block; src: url('/fonts/Literata-Italic.ttf') format('truetype'); }
+
+html, body, button, input, select, textarea { font-family: 'Literata', Georgia, serif; }
+
+html, body, * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}

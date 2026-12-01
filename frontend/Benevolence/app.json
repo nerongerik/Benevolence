@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Benevolence",
+    "slug": "benevolence",
+    "scheme": "benevolence",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "android": {
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#453B31",
+        "foregroundImage": "./public/android-icon-foreground.png"
+      },
+      "icon": "./public/android-icon-foreground.png",
+      "package": "com.nerongerik.benevolence"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Literata",
+                "fontDefinitions": [
+                  { "path": "./public/fonts/Literata-Regular.ttf", "weight": 400 },
+                  { "path": "./public/fonts/Literata-Medium.ttf", "weight": 500 },
+                  { "path": "./public/fonts/Literata-SemiBold.ttf", "weight": 600 },
+                  { "path": "./public/fonts/Literata-Bold.ttf", "weight": 700 },
+                  { "path": "./public/fonts/Literata-Italic.ttf", "weight": 400, "style": "italic" }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#453B31",
+          "image": "./public/benevolence-logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-sharing",
+      "./plugins/withNotificationIcons",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "wisdom"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,177 @@
+import * as Sharing from 'expo-sharing';
+import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import ViewShot, { captureRef, releaseCapture } from 'react-native-view-shot';
+import { text } from '../constants/strings.mjs';
+import { fonts } from '../constants/theme';
+import { createWisdomExportCoordinator, ExportErrorCode } from '../helpers/wisdomExport.mjs';
+
+const getImageSize = imageUrl => new Promise((resolve, reject) => {
+  Image.getSize(imageUrl, (width, height) => resolve({ width, height }), reject);
+});
+
+export default function WisdomExportModal({ destination, imageUrl, language, onClose, visible, wisdom }) {
+  const shotRef = useRef(null);
+  const closeRef = useRef(onClose);
+  const waitingForSettings = useRef(false);
+  closeRef.current = onClose;
+  const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [exportState, setExportState] = useState({ session: 0, status: 'idle' });
+  const coordinatorRef = useRef(null);
+  if (!coordinatorRef.current) {
+    coordinatorRef.current = createWisdomExportCoordinator({
+      getImageSize,
+      isSharingAvailable: Sharing.isAvailableAsync,
+      capture: (target, size) => captureRef(target, {
+        format: 'png', height: size.height, quality: 1, result: 'tmpfile', width: size.width,
+      }),
+      share: (uri, dialogTitle) => Sharing.shareAsync(uri, { dialogTitle, mimeType: 'image/png' }),
+      save: uri => Asset.create(uri),
+      needsSavePermission: Number(Platform.Version) < 29,
+      getSavePermission: () => getPermissionsAsync(true, ['photo']),
+      requestSavePermission: () => requestPermissionsAsync(true, ['photo']),
+      release: releaseCapture,
+      onState: setExportState,
+      onComplete: completedDestination => {
+        if (completedDestination === 'share') closeRef.current();
+      },
+    });
+  }
+
+  useEffect(() => {
+    if (!visible || !imageUrl) {
+      coordinatorRef.current.cancel();
+      return undefined;
+    }
+    coordinatorRef.current.open({
+      captureTarget: () => shotRef.current,
+      destination,
+      dialogTitle: text(language, 'shareWisdom'),
+      imageUrl,
+    });
+    return () => coordinatorRef.current.cancel();
+  }, [destination, imageUrl, language, visible, wisdom?.id]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active' && waitingForSettings.current) {
+        waitingForSettings.current = false;
+        coordinatorRef.current.retry();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const close = () => {
+    coordinatorRef.current.cancel();
+    closeRef.current();
+  };
+  const imageSize = exportState.size;
+  const compositionWidth = Math.min(width, 420);
+  const compositionHeight = imageSize ? compositionWidth * imageSize.height / imageSize.width : 0;
+  const compositionScale = imageSize ? Math.min(
+    1,
+    (width - insets.left - insets.right - 32) / compositionWidth,
+    (height - insets.top - insets.bottom - 32) / compositionHeight,
+  ) : 1;
+  const errorMessage = {
+    [ExportErrorCode.IMAGE_SIZE]: 'exportImageError',
+    [ExportErrorCode.IMAGE_LOAD]: 'exportImageError',
+    [ExportErrorCode.CAPTURE]: 'exportCaptureError',
+    [ExportErrorCode.SHARING_UNAVAILABLE]: 'exportUnavailable',
+    [ExportErrorCode.SHARE]: 'exportShareError',
+    [ExportErrorCode.SAVE_PERMISSION]: 'exportSavePermission',
+    [ExportErrorCode.SAVE_PERMISSION_PERMANENT]: 'exportSavePermission',
+    [ExportErrorCode.SAVE]: 'exportSaveError',
+  }[exportState.error];
+  const openGallerySettings = () => {
+    waitingForSettings.current = true;
+    Linking.openSettings();
+  };
+
+  return (
+    <Modal animationType="fade" onRequestClose={close} transparent visible={visible}>
+      <View accessibilityViewIsModal style={styles.overlay}>
+        <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.modalSafeArea}>
+          {imageSize && !['error', 'success'].includes(exportState.status) && <View style={[
+            styles.compositionViewport,
+            { height: compositionHeight, transform: [{ scale: compositionScale }], width: compositionWidth },
+          ]}>
+            <ViewShot
+              collapsable={false}
+              key={exportState.session}
+              onLayout={event => {
+                if (Math.abs(event.nativeEvent.layout.height - compositionHeight) < 1) {
+                  coordinatorRef.current.layoutReady(exportState.session);
+                }
+              }}
+              ref={shotRef}
+              style={[styles.composition, { height: compositionHeight, width: compositionWidth }]}
+            >
+              <Image
+                onError={() => coordinatorRef.current.imageFailed(exportState.session)}
+                onLoad={() => coordinatorRef.current.imageLoaded(exportState.session)}
+                resizeMode="stretch"
+                source={{ uri: imageUrl }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Text style={styles.brand}>{language === 1 ? 'Добротољубље' : 'Benevolence'}</Text>
+              <View style={styles.copy}>
+                <Text style={styles.quote}>“{wisdom.quote[language]}”</Text>
+                <Text style={styles.author}>— {wisdom.authorName[language]}</Text>
+              </View>
+            </ViewShot>
+          </View>}
+
+          {exportState.status === 'error' || exportState.status === 'success' ? (
+            <View style={styles.messagePanel}>
+              <Text accessibilityLiveRegion={exportState.status === 'error' ? 'assertive' : 'polite'} style={styles.message}>
+                {text(language, exportState.status === 'success' ? 'exportSaved' : errorMessage)}
+              </Text>
+              <Pressable accessibilityRole="button" onPress={exportState.status === 'success'
+                ? close
+                : exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
+                  ? openGallerySettings
+                  : () => coordinatorRef.current.retry()} style={styles.primaryAction}>
+                <Text style={styles.primaryActionText}>{text(language, exportState.status === 'success'
+                  ? 'exportDone'
+                  : exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
+                    ? 'exportSettings'
+                    : 'exportRetry')}</Text>
+              </Pressable>
+              {exportState.status === 'error' && <Pressable accessibilityRole="button" onPress={close} style={styles.cancelAction}>
+                <Text style={styles.cancelText}>{text(language, 'exportCancel')}</Text>
+              </Pressable>}
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+
+const shadow = {
+  textShadowColor: 'rgba(0,0,0,0.9)',
+  textShadowOffset: { height: 2, width: 0 },
+  textShadowRadius: 6,
+};
+
+const styles = StyleSheet.create({
+  overlay: { alignItems: 'center', backgroundColor: '#000', flex: 1, justifyContent: 'center' },
+  modalSafeArea: { alignItems: 'center', flex: 1, justifyContent: 'center', width: '100%' },
+  compositionViewport: { alignItems: 'center', justifyContent: 'center' },
+  composition: { overflow: 'hidden', padding: 24 },
+  brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 16, left: 24, opacity: 0.8, position: 'absolute', top: 24, zIndex: 1 },
+  copy: { alignItems: 'center', flex: 1, gap: 16, justifyContent: 'center', zIndex: 1 },
+  quote: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 30, fontWeight: '600', lineHeight: 42, textAlign: 'center' },
+  author: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  messagePanel: { alignItems: 'center', backgroundColor: '#373027', borderColor: 'rgba(255,250,240,0.2)', borderRadius: 3, borderWidth: 1, gap: 14, marginHorizontal: 25, maxWidth: 390, padding: 24, width: '86%' },
+  message: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  primaryAction: { alignItems: 'center', backgroundColor: '#d8ae70', borderRadius: 3, justifyContent: 'center', minHeight: 44, paddingHorizontal: 24 },
+  primaryActionText: { color: '#2b251e', fontFamily: fonts.editorial, fontSize: 11, fontWeight: '600' },
+  cancelAction: { justifyContent: 'center', minHeight: 34, paddingHorizontal: 12 },
+  cancelText: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 11, textDecorationLine: 'underline' },
+});

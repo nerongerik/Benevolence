@@ -1,0 +1,69 @@
+.contact-page { width: 100%; height: 100svh; overflow: hidden; background: #453b31; color: #fffaf0; font-family: 'Literata', Georgia, serif; }
+.contact-stage { min-height: max(740px, 100svh); position: relative; display: flex; flex-direction: column; isolation: isolate; padding: 92px 3% 0; }
+.contact-page, .contact-page * { box-sizing: border-box; }
+.contact-page a { color: inherit; text-decoration: none; }
+.contact-page button { font: inherit; }
+.contact-visual { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.contact-backdrop, .contact-shade { position: absolute; inset: 0; }
+.contact-backdrop { background: url('/benevolence-fresco.png') center 44% / cover no-repeat; transform: scale(1.015); }
+.contact-shade { z-index: 1; background: linear-gradient(90deg, rgba(31, 27, 23, .79), rgba(38, 32, 26, .58) 54%, rgba(31, 27, 23, .48)), linear-gradient(0deg, rgba(31, 27, 23, .55), transparent 55%, rgba(31, 27, 23, .32)); }
+
+.contact-header { position: absolute; inset: 0 0 auto; z-index: 2; height: 92px; padding: 0 7.2% 0 3%; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 250, 240, .24); }
+.contact-wordmark { display: inline-flex; align-items: center; gap: 3px; font-family: 'Literata', Georgia, serif; font-size: 17px; letter-spacing: -.025em; white-space: nowrap; }
+.contact-logo { width: 48px; height: 48px; object-fit: contain; }
+.contact-language { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid rgba(255, 250, 240, .36); border-radius: 99px; }
+.contact-language-option { display: flex; align-items: center; gap: 5px; padding: 1px 3px; border: 0; background: transparent; color: rgba(255, 250, 240, .65); cursor: pointer; font-size: 10px; letter-spacing: .06em; }
+.contact-language-option.selected { color: #fffaf0; }
+.contact-flag { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 250, 240, .35); }
+.contact-language-rule { width: 1px; height: 13px; background: rgba(255, 250, 240, .3); }
+
+.contact-content { width: min(1120px, 100%); flex: 1; margin: auto; padding: 62px 2% 86px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .72fr); align-items: center; gap: clamp(54px, 9vw, 140px); }
+.contact-main-copy { max-width: 630px; }
+.contact-main-copy h1 { max-width: 610px; margin: 0; font-family: 'Literata', Georgia, serif; font-size: clamp(54px, 7vw, 92px); font-weight: 400; letter-spacing: -.06em; line-height: .99; }
+.contact-introduction { max-width: 530px; margin: 27px 0 30px; color: rgba(255, 250, 240, .87); font-family: 'Literata', Georgia, serif; font-size: clamp(17px, 1.7vw, 20px); line-height: 1.62; }
+.contact-email { width: fit-content; max-width: 100%; display: flex; align-items: center; gap: 13px; padding: 11px 15px 11px 11px; border: 1px solid rgba(255, 250, 240, .61); border-radius: 3px; background: rgba(28, 25, 21, .65); color: #fffaf0; font-size: 14px; font-weight: 500; letter-spacing: .015em; box-shadow: 0 8px 22px rgba(20, 16, 12, .16); transition: border-color .2s, background .2s, transform .2s; }
+.contact-email:hover { transform: translateY(-2px); border-color: #e3b66f; background: rgba(28, 25, 21, .84); }
+.contact-mail-icon { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border: 1px solid rgba(227, 182, 111, .6); border-radius: 50%; color: #e3b66f; }
+.contact-email-arrow { display: grid; place-items: center; margin-left: 13px; color: #e3b66f; }
+
+.contact-note { position: relative; padding: 33px 33px 37px; overflow: hidden; border: 1px solid rgba(213, 194, 161, .7); border-radius: 2px; background: rgba(246, 240, 228, .96); color: #39342c; box-shadow: 0 22px 60px rgba(19, 16, 12, .24); }
+.contact-note-label { margin: 0; color: #9a4a36; font-size: 9px; letter-spacing: .17em; text-transform: uppercase; }
+.contact-note-rule { display: block; width: 34px; height: 1px; margin: 22px 0 20px; background: #c7a26f; }
+.contact-note > p:last-of-type { position: relative; z-index: 1; margin: 0; color: #6a6257; font-family: 'Literata', Georgia, serif; font-size: 15px; line-height: 1.8; }
+.contact-note-watermark { position: absolute; right: 8px; bottom: -20px; width: 92px; height: 92px; object-fit: contain; opacity: .08; }
+.contact-developer-credit { position: absolute; right: 3%; bottom: 22px; z-index: 2; margin: 0; color: rgba(255, 250, 240, .58); font-size: 10px; letter-spacing: .06em; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.contact-page :focus-visible { outline: 2px solid #e3b66f; outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .contact-content { gap: 36px; padding-right: 0; padding-left: 0; }
+  .contact-main-copy h1 { font-size: clamp(48px, 7.4vw, 66px); }
+  .contact-note { padding: 28px 25px 34px; }
+}
+
+@media (max-width: 680px) {
+  .contact-page { overflow-y: auto; }
+  .contact-stage { min-height: 100svh; padding: 72px 3% 0; }
+  .contact-backdrop { background-position: center; }
+  .contact-shade { background: linear-gradient(90deg, rgba(31, 27, 23, .79), rgba(38, 32, 26, .56)), linear-gradient(0deg, rgba(31, 27, 23, .64), transparent 62%, rgba(31, 27, 23, .34)); }
+  .contact-header { height: 72px; padding: 0 5% 0 3%; }
+  .contact-wordmark { gap: 0; font-size: 14px; }
+  .contact-logo { width: 36px; height: 36px; }
+  .contact-language { gap: 7px; padding: 5px 7px; }
+  .contact-language-option { font-size: 9px; }
+  .contact-content { display: flex; flex-direction: column; align-items: stretch; gap: 34px; padding: 52px 2% 72px; }
+  .contact-main-copy h1 { max-width: 540px; font-size: clamp(45px, 11vw, 66px); }
+  .contact-introduction { margin: 21px 0 24px; font-size: 17px; }
+  .contact-email { gap: 10px; padding-right: 11px; font-size: clamp(12px, 3.6vw, 14px); }
+  .contact-email-arrow { margin-left: auto; }
+  .contact-note { width: min(100%, 440px); align-self: flex-end; padding: 25px 25px 32px; }
+  .contact-note > p:last-of-type { font-size: 14px; }
+  .contact-developer-credit { right: 3%; bottom: 18px; }
+}
+
+@media (min-width: 681px) and (max-height: 679px) {
+  .contact-page { overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-page *, .contact-page *::before, .contact-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

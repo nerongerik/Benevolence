@@ -1,0 +1,13 @@
+bin/
+obj/
+publish/
+artifacts/
+.vs/
+.vscode/
+.idea/
+*.user
+*.rsuser
+*.suo
+*.sln.docstates
+.DS_Store
+Thumbs.db
