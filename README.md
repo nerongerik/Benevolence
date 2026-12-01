@@ -27,9 +27,9 @@ The repository is public for transparency and learning purposes only.
 
 Benevolence 0.1 is currently in beta testing, and you may not yet use it.
 
-Check out the website at https://heteroboxd.com
+Check out the website at https://www.dobrotoljublje.com
 
-Download the Android app at https://play.google.com/store/apps/details?id=com.nerongerik.heteroboxd
+Download the Android app at https://play.google.com/store/apps/details?id=com.nerongerik.benevolence
 
 ## License
 

@@ -22,30 +22,6 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Missing required configuration: ConnectionStrings:DefaultConnection.");
 }
 
-NpgsqlConnectionStringBuilder connection;
-try
-{
-    connection = new NpgsqlConnectionStringBuilder(connectionString);
-}
-catch (ArgumentException)
-{
-    throw new InvalidOperationException(
-        "ConnectionStrings:DefaultConnection is not a valid Npgsql connection string.");
-}
-
-var runtimeUsername = builder.Configuration["Database:RuntimeUsername"];
-if (string.IsNullOrWhiteSpace(runtimeUsername))
-{
-    throw new InvalidOperationException("Missing required configuration: Database:RuntimeUsername.");
-}
-
-if (string.Equals(connection.Username, "benevolence_owner", StringComparison.Ordinal) ||
-    !string.Equals(connection.Username, runtimeUsername, StringComparison.Ordinal))
-{
-    throw new InvalidOperationException(
-        "ConnectionStrings:DefaultConnection must use the configured runtime application role.");
-}
-
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>()?
