@@ -240,7 +240,7 @@ public sealed class WisdomService(
         string[]? normalizedElaboration = null;
         if (elaboration is not null)
         {
-            normalizedElaboration = Localized(elaboration, WisdomValues.MaximumElaborationLength);
+            normalizedElaboration = Localized(elaboration);
             if (normalizedElaboration is null)
                 return (null, null, null, null, "Elaboration must be absent or complete in English and Serbian.");
         }
@@ -250,14 +250,14 @@ public sealed class WisdomService(
         foreach (var item in furtherReading)
         {
             if (item is null)
-                return (null, null, null, null, "Each further-reading entry needs English or Serbian text within the limit.");
+                return (null, null, null, null, "Each further-reading entry needs English or Serbian text on one line.");
             var english = Optional(item.English);
             var serbian = Optional(item.Serbian);
             if ((english is null && serbian is null) ||
-                english?.Length > WisdomValues.MaximumFurtherReadingLength ||
-                serbian?.Length > WisdomValues.MaximumFurtherReadingLength)
+                !IsSingleLine(english) ||
+                !IsSingleLine(serbian))
             {
-                return (null, null, null, null, "Each further-reading entry needs English or Serbian text within the limit.");
+                return (null, null, null, null, "Each further-reading entry needs English or Serbian text on one line.");
             }
             normalizedReading.Add(new FurtherReading(english, serbian));
         }
@@ -266,12 +266,14 @@ public sealed class WisdomService(
         return (normalizedQuote, normalizedElaboration, normalizedReading, category, null);
     }
 
-    private static string[]? Localized(IReadOnlyList<string> value, int maximum) =>
-        value.Count == 2 && value.All(item => !string.IsNullOrWhiteSpace(item) && item.Trim().Length <= maximum)
+    private static string[]? Localized(IReadOnlyList<string> value, int? maximum = null) =>
+        value.Count == 2 && value.All(item =>
+            !string.IsNullOrWhiteSpace(item) && (maximum is null || item.Trim().Length <= maximum))
             ? value.Select(item => item.Trim()).ToArray()
             : null;
 
     private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static bool IsSingleLine(string? value) => value is null || !value.Contains('\r') && !value.Contains('\n');
 
     private static bool Matches(Wisdom existing, Wisdom requested) =>
         existing.AuthorId == requested.AuthorId && existing.Quote.SequenceEqual(requested.Quote) &&

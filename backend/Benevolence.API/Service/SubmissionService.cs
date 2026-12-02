@@ -62,9 +62,6 @@ public sealed class SubmissionService(
             return Invalid<SubmissionCreatedResponse>("The proposed author name is too long.");
         if (quote is null || quote.Length > WisdomValues.MaximumQuoteLength)
             return Invalid<SubmissionCreatedResponse>("Quote is required and too long.");
-        if (elaboration?.Length > WisdomValues.MaximumElaborationLength)
-            return Invalid<SubmissionCreatedResponse>("Elaboration is too long.");
-
         var submission = new Submission
         {
             SigningName = signingName,

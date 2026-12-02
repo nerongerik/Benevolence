@@ -6,9 +6,7 @@ public static class WisdomValues
     public const string EverydayCategory = "everyday";
     public const string UniversalCategory = "universal";
     public const int MaximumQuoteLength = 2000;
-    public const int MaximumElaborationLength = 10000;
     public const int MaximumFurtherReadingEntries = 20;
-    public const int MaximumFurtherReadingLength = 1000;
 
     public static readonly IReadOnlySet<string> Categories = new HashSet<string>(StringComparer.Ordinal)
     {

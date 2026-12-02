@@ -18,10 +18,6 @@ public sealed class BenevolenceContext(DbContextOptions<BenevolenceContext> opti
                 @.type() == "object"
                 && (!(exists (@.english)) || @.english.type() == "string" || @.english.type() == "null")
                 && (!(exists (@.serbian)) || @.serbian.type() == "string" || @.serbian.type() == "null")
-                && (
-                    (@.english.type() == "string" && @.english like_regex "\\S")
-                    || (@.serbian.type() == "string" && @.serbian like_regex "\\S")
-                )
             )'
         ))
         """;
