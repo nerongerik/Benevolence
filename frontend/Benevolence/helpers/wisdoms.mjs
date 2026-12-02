@@ -3,8 +3,11 @@ import { editorAuth } from './editorAuth.mjs';
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const localized = value => Array.isArray(value) && value.length === 2 && value.every(item => typeof item === 'string' && item.trim());
 const optionalLocalized = value => value === null || localized(value);
+const singleLine = value => typeof value === 'string' && !/[\r\n]/.test(value);
 const reading = value => value && (typeof value.english === 'string' || value.english === null) &&
   (typeof value.serbian === 'string' || value.serbian === null) &&
+  (value.english === null || singleLine(value.english)) &&
+  (value.serbian === null || singleLine(value.serbian)) &&
   (value.english?.trim() || value.serbian?.trim());
 export const wisdomCategories = Object.freeze([
   { value: 'religious', labels: { en: 'Religious', sr: 'Религијска' } },
@@ -74,7 +77,8 @@ export const isWisdomEditorStepValid = (form, step) => {
     const values = form?.elaboration ?? [];
     return values.length === 2 && (values.every(value => !value.trim()) || values.every(value => value.trim()));
   }
-  if (step === 5) return Array.isArray(form?.furtherReading) && form.furtherReading.every(item => item.english.trim() || item.serbian.trim());
+  if (step === 5) return Array.isArray(form?.furtherReading) && form.furtherReading.every(item =>
+    singleLine(item.english) && singleLine(item.serbian) && (item.english.trim() || item.serbian.trim()));
   if (step === 6) return wisdomCategories.some(category => category.value === form?.category);
   return false;
 };

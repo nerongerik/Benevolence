@@ -215,7 +215,7 @@ export default function ContributionScreen() {
                 </Field>
 
                 <Field label={text.elaboration}>
-                  <Input accessibilityLabel={text.elaboration} editable={!submitting} focused={focused === 'elaboration'} maxLength={10000} multiline onBlur={() => setFocused(null)} onChangeText={value => { setElaboration(value); setError(null); }} onFocus={() => setFocused('elaboration')} placeholder={text.elaborationPlaceholder} style={styles.elaborationInput} value={elaboration} />
+                  <Input accessibilityLabel={text.elaboration} editable={!submitting} focused={focused === 'elaboration'} multiline onBlur={() => setFocused(null)} onChangeText={value => { setElaboration(value); setError(null); }} onFocus={() => setFocused('elaboration')} placeholder={text.elaborationPlaceholder} style={styles.elaborationInput} value={elaboration} />
                 </Field>
 
                 <View style={styles.actions}>

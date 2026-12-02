@@ -5,8 +5,9 @@ export const DAILY_WISDOM_TIMEOUT_MS = 30_000;
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const nonblank = (value) => typeof value === 'string' && value.trim().length > 0;
+const singleLine = (value) => typeof value === 'string' && !/[\r\n]/.test(value);
 const localized = (value) => Array.isArray(value) && value.length === 2 && value.every(nonblank);
-const optionalText = (value) => value === null || typeof value === 'string';
+const optionalText = (value) => value === null || singleLine(value);
 const audiences = ['religious', 'universal', 'everyday'];
 
 export const ApiErrorCode = Object.freeze({
