@@ -57,15 +57,14 @@ public static class NotificationsProgram
             }
             var delivery = result.Delivery!;
             logger.LogInformation(
-                "Notification delivery considered {ActiveCount} active registrations; due {DueCount}, attempted {AttemptedCount}, succeeded {SuccessCount}, unregistered {UnregisteredCount}, failed {FailureCount}, invalid time zones {InvalidTimeZoneCount}, missing audience selections {MissingSelectionCount}",
+                "Notification delivery considered {ActiveCount} active registrations; due {DueCount}, attempted {AttemptedCount}, succeeded {SuccessCount}, unregistered {UnregisteredCount}, failed {FailureCount}, invalid time zones {InvalidTimeZoneCount}",
                 delivery.ActiveRecipients,
                 delivery.DueRecipients,
                 delivery.Attempted,
                 delivery.Succeeded,
                 delivery.Unregistered,
                 delivery.Failed,
-                delivery.InvalidTimeZones,
-                delivery.MissingCurrentSelections);
+                delivery.InvalidTimeZones);
             return delivery.HasOperationalFailure ? 1 : 0;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

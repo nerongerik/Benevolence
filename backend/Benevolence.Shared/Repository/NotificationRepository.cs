@@ -9,7 +9,6 @@ namespace Benevolence.Shared.Repository;
 
 public interface INotificationRepository
 {
-    Task<IReadOnlyDictionary<string, Guid>> GetCurrentWisdomIdsAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<NotificationRecipient>> GetActiveBatchAsync(
         Guid? afterInstallationId,
         int batchSize,
@@ -19,11 +18,6 @@ public interface INotificationRepository
 
 public sealed class NotificationRepository(BenevolenceContext context) : INotificationRepository
 {
-    public async Task<IReadOnlyDictionary<string, Guid>> GetCurrentWisdomIdsAsync(CancellationToken cancellationToken) =>
-        await context.Today
-            .AsNoTracking()
-            .ToDictionaryAsync(today => today.Type, today => today.WisdomId, cancellationToken);
-
     public async Task<IReadOnlyList<NotificationRecipient>> GetActiveBatchAsync(
         Guid? afterInstallationId,
         int batchSize,
@@ -31,18 +25,14 @@ public sealed class NotificationRepository(BenevolenceContext context) : INotifi
     {
         var rows = afterInstallationId is null
             ? await context.Database.SqlQuery<NotificationRecipientRow>($$"""
-                SELECT "Id" AS "InstallationId", "FcmToken", "Language",
-                    COALESCE(NULLIF("WisdomPreference", ''), 'universal') AS "WisdomPreference",
-                    "ReminderMinutes", "TimeZoneId"
+                SELECT "Id" AS "InstallationId", "FcmToken", "Language", "ReminderMinutes", "TimeZoneId"
                 FROM "Consumers"
                 WHERE "IsActive" AND "FcmToken" IS NOT NULL
                 ORDER BY "Id"
                 LIMIT {{batchSize}}
                 """).ToListAsync(cancellationToken)
             : await context.Database.SqlQuery<NotificationRecipientRow>($$"""
-                SELECT "Id" AS "InstallationId", "FcmToken", "Language",
-                    COALESCE(NULLIF("WisdomPreference", ''), 'universal') AS "WisdomPreference",
-                    "ReminderMinutes", "TimeZoneId"
+                SELECT "Id" AS "InstallationId", "FcmToken", "Language", "ReminderMinutes", "TimeZoneId"
                 FROM "Consumers"
                 WHERE "IsActive" AND "FcmToken" IS NOT NULL AND "Id" > {{afterInstallationId.Value}}
                 ORDER BY "Id"
@@ -53,7 +43,6 @@ public sealed class NotificationRepository(BenevolenceContext context) : INotifi
             row.InstallationId,
             row.FcmToken,
             (Language)row.Language,
-            WisdomValues.AudienceTypes.Contains(row.WisdomPreference) ? row.WisdomPreference : WisdomValues.UniversalCategory,
             row.ReminderMinutes,
             row.TimeZoneId)).ToArray();
     }
@@ -105,7 +94,6 @@ public sealed class NotificationRepository(BenevolenceContext context) : INotifi
         Guid InstallationId,
         string FcmToken,
         short Language,
-        string WisdomPreference,
         short ReminderMinutes,
         string TimeZoneId);
 }

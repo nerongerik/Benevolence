@@ -16,7 +16,7 @@ const isWisdomResponse = response => {
 export default function NotificationLifecycle() {
   const router = useRouter();
   const rootState = useRootNavigationState();
-  const { beginWisdomEntry, hydrated, onboarding } = useAppState();
+  const { hydrated, onboarding } = useAppState();
   const readyRef = useRef(false);
   const pendingRef = useRef([]);
 
@@ -39,7 +39,6 @@ export default function NotificationLifecycle() {
       const id = responseId(response);
       if (!id || handledIds.has(id) || !isWisdomResponse(response)) return;
       handledIds.add(id);
-      beginWisdomEntry();
       router.replace('/wisdom');
     });
 
@@ -47,7 +46,7 @@ export default function NotificationLifecycle() {
       subscription.remove();
       Notifications.setNotificationHandler(null);
     };
-  }, [beginWisdomEntry, router]);
+  }, [router]);
 
   useEffect(() => {
     if (!rootState?.key || !hydrated || !onboarding.completed || readyRef.current) return;
@@ -57,7 +56,6 @@ export default function NotificationLifecycle() {
       const id = responseId(response);
       if (!id || handledIds.has(id) || !isWisdomResponse(response)) return;
       handledIds.add(id);
-      beginWisdomEntry();
       router.replace('/wisdom');
     };
     pendingRef.current.splice(0).forEach(handle);
@@ -67,7 +65,7 @@ export default function NotificationLifecycle() {
       if (active && response) handle(response);
     }).catch(() => {});
     return () => { active = false; };
-  }, [beginWisdomEntry, hydrated, onboarding.completed, rootState?.key, router]);
+  }, [hydrated, onboarding.completed, rootState?.key, router]);
 
   return null;
 }

@@ -64,7 +64,6 @@ export default function WisdomScreen() {
     rememberWisdomImage,
     reveal,
     retryWisdom,
-    wisdomEntry,
     wisdomState,
   } = useAppState();
   const wisdom = wisdomState.wisdom;
@@ -278,7 +277,7 @@ export default function WisdomScreen() {
     };
     // Reveal classification is captured once for this selection identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIdentityKey, imageAttempt, wisdomEntry]);
+  }, [currentIdentityKey, imageAttempt]);
 
   useEffect(() => {
     if (reducedMotion === null) return;
@@ -300,7 +299,7 @@ export default function WisdomScreen() {
     if (enteredRef.current === currentIdentityKey) return;
     enteredRef.current = currentIdentityKey;
     recordWisdomEntry(identity).catch(() => {});
-  }, [appState, currentIdentityKey, identity, isFocused, recordWisdomEntry, wisdomEntry]);
+  }, [appState, currentIdentityKey, identity, isFocused, recordWisdomEntry]);
 
   useEffect(() => {
     if (revealKind !== RevealKind.FIRST || reducedMotion === null || !isFocused || appState !== 'active') return undefined;

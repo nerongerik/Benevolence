@@ -6,10 +6,9 @@ public sealed record NotificationRecipient(
     Guid InstallationId,
     string FcmToken,
     Language Language,
-    string WisdomPreference,
     short ReminderMinutes,
     string TimeZoneId,
-    Guid? CurrentWisdomId = null);
+    DateTimeOffset? ScheduledAtUtc = null);
 
 public enum NotificationSendStatus
 {
@@ -30,8 +29,7 @@ public sealed record NotificationDeliverySummary(
     int Succeeded,
     int Unregistered,
     int Failed,
-    int InvalidTimeZones,
-    int MissingCurrentSelections)
+    int InvalidTimeZones)
 {
-    public bool HasOperationalFailure => Failed > 0 || InvalidTimeZones > 0 || MissingCurrentSelections > 0;
+    public bool HasOperationalFailure => Failed > 0 || InvalidTimeZones > 0;
 }

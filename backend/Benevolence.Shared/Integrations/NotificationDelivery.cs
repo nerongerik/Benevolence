@@ -34,7 +34,6 @@ public sealed class WisdomNotificationDelivery(
         DateTimeOffset capturedUtc,
         CancellationToken cancellationToken)
     {
-        var currentWisdomIds = await repository.GetCurrentWisdomIdsAsync(cancellationToken);
         var timeZones = new Dictionary<string, TimeZoneInfo?>(StringComparer.Ordinal);
         Guid? after = null;
         var active = 0;
@@ -44,7 +43,6 @@ public sealed class WisdomNotificationDelivery(
         var unregistered = 0;
         var failed = 0;
         var invalidTimeZones = 0;
-        var missingCurrentSelections = 0;
 
         while (true)
         {
@@ -79,11 +77,10 @@ public sealed class WisdomNotificationDelivery(
                     invalidTimeZones += 1;
                     continue;
                 }
-                if (NotificationSchedule.ReminderSlot(capturedUtc, timeZone.BaseUtcOffset) == recipient.ReminderMinutes)
+                var scheduledAtUtc = NotificationSchedule.DueTime(capturedUtc, timeZone, recipient.ReminderMinutes);
+                if (scheduledAtUtc is not null)
                 {
-                    if (currentWisdomIds.TryGetValue(recipient.WisdomPreference, out var wisdomId))
-                        recipients.Add(recipient with { CurrentWisdomId = wisdomId });
-                    else missingCurrentSelections += 1;
+                    recipients.Add(recipient with { ScheduledAtUtc = scheduledAtUtc });
                 }
             }
 
@@ -122,22 +119,31 @@ public sealed class WisdomNotificationDelivery(
         }
 
         return new NotificationDeliverySummary(
-            active, due, attempted, succeeded, unregistered, failed, invalidTimeZones, missingCurrentSelections);
+            active, due, attempted, succeeded, unregistered, failed, invalidTimeZones);
     }
 }
 
 public static class NotificationSchedule
 {
-    public static int ReminderSlot(DateTimeOffset capturedUtc, TimeSpan standardOffset)
-    {
-        var local = capturedUtc.ToUniversalTime().Add(standardOffset);
-        return local.Hour * 60 + (local.Minute < 30 ? 0 : 30);
-    }
-
     public static bool IsUtcMidnightSlot(DateTimeOffset capturedUtc)
     {
         var utc = capturedUtc.ToUniversalTime();
         return utc.Hour == 0 && utc.Minute < 30;
+    }
+
+    public static DateTimeOffset? DueTime(
+        DateTimeOffset capturedUtc,
+        TimeZoneInfo timeZone,
+        short reminderMinutes)
+    {
+        var local = TimeZoneInfo.ConvertTime(capturedUtc, timeZone);
+        var lateness = local.TimeOfDay - TimeSpan.FromMinutes(reminderMinutes);
+        if (lateness < TimeSpan.Zero || lateness >= TimeSpan.FromMinutes(30)) return null;
+
+        var scheduledAtUtc = capturedUtc.ToUniversalTime() - lateness;
+        System.Diagnostics.Debug.Assert(
+            TimeZoneInfo.ConvertTime(scheduledAtUtc, timeZone).TimeOfDay == TimeSpan.FromMinutes(reminderMinutes));
+        return scheduledAtUtc;
     }
 }
 
@@ -203,18 +209,25 @@ public sealed class FirebaseNotificationSender(
             Token = recipient.FcmToken,
             Notification = new FirebaseAdmin.Messaging.Notification
             {
-                Title = serbian ? "Данашња мудрост" : "Today’s wisdom",
-                Body = serbian ? "Нова дневна мудрост је спремна." : "A new daily wisdom is ready.",
+                Title = serbian ? "Свакодневни подсетник" : "Daily Reminder",
+                Body = serbian
+                    ? "Погледај шта је данашња мудрост спремила за тебе!"
+                    : "See what today's wisdom has in store!",
             },
             Data = new Dictionary<string, string> { ["route"] = "wisdom" },
             Android = new AndroidConfig
             {
+                CollapseKey = "daily-reminder",
                 Priority = Priority.High,
                 RestrictedPackageName = AndroidPackage,
+                TimeToLive = TimeSpan.FromDays(28),
                 Notification = new AndroidNotification
                 {
                     ChannelId = AndroidChannel,
+                    EventTimestamp = recipient.ScheduledAtUtc?.UtcDateTime
+                        ?? throw new InvalidOperationException("A scheduled notification must have an event timestamp."),
                     Icon = AndroidIcon,
+                    Tag = "daily-reminder",
                     DefaultVibrateTimings = false,
                     VibrateTimingsMillis = [0, 250, 200, 250],
                 },

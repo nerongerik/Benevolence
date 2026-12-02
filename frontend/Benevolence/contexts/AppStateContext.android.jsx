@@ -46,7 +46,6 @@ export const AppStateProvider = ({ children }) => {
   const [notificationState, setNotificationState] = useState({ permission: 'unknown', status: 'idle', error: null });
   const [wisdomState, setWisdomState] = useState({ status: 'loading', wisdom: null, error: null, fetchedUtcDay: null, displayedImageUrl: null });
   const [reveal, setReveal] = useState(null);
-  const [wisdomEntry, setWisdomEntry] = useState(0);
   const installationRef = useRef(installation);
   const preferencesRef = useRef(preferences);
   const consumerStorageReadyRef = useRef(false);
@@ -379,11 +378,6 @@ export const AppStateProvider = ({ children }) => {
     return cacheWriteRef.current;
   }, []);
 
-  const beginWisdomEntry = useCallback(() => {
-    setWisdomEntry(value => value + 1);
-    void loadWisdom({ force: true });
-  }, [loadWisdom]);
-
   return (
     <AppStateContext.Provider value={{
       hydrated,
@@ -407,8 +401,6 @@ export const AppStateProvider = ({ children }) => {
       completeWisdomReveal: completeWisdomRevealState,
       rememberWisdomImage,
       reveal,
-      wisdomEntry,
-      beginWisdomEntry,
     }}>
       {children}
     </AppStateContext.Provider>
