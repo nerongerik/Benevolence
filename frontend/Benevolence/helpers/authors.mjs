@@ -32,7 +32,7 @@ export class AuthorError extends Error {
 const authorErrors = {
   en: {
     [AuthorErrorCode.MISSING]: 'The author no longer exists.',
-    [AuthorErrorCode.INVALID]: 'Check the author names and image requirements.',
+    [AuthorErrorCode.INVALID]: 'Check the author names and PNG files.',
     [AuthorErrorCode.CONFLICT]: 'The author is still in use, or at least one image must remain.',
     [AuthorErrorCode.UPLOADS]: 'The images must be uploaded again. Your names and files are still here.',
     createConflict: 'This author save could not be completed safely. Retry the same save or check the Authors list.',
@@ -40,7 +40,7 @@ const authorErrors = {
   },
   sr: {
     [AuthorErrorCode.MISSING]: 'Аутор више не постоји.',
-    [AuthorErrorCode.INVALID]: 'Проверите имена аутора и услове за слике.',
+    [AuthorErrorCode.INVALID]: 'Проверите имена аутора и PNG датотеке.',
     [AuthorErrorCode.CONFLICT]: 'Аутор је и даље у употреби или мора остати најмање једна слика.',
     [AuthorErrorCode.UPLOADS]: 'Слике се морају поново отпремити. Имена и датотеке су сачувани.',
     createConflict: 'Чување аутора није безбедно завршено. Покушајте исто чување или проверите списак аутора.',

@@ -58,8 +58,6 @@ public sealed class AuthorService(
     public const int MaximumFilesPerRequest = 5;
     public const long MaximumFileBytes = 10 * 1024 * 1024;
     public const long MaximumRequestFileBytes = 25 * 1024 * 1024;
-    public const int MinimumDimension = 512;
-    public const int MaximumDimension = 6000;
     public const long MaximumPixels = 24_000_000;
 
     private static readonly HashSet<string> Usages = ["all", "used", "unused"];
@@ -439,12 +437,9 @@ public sealed class AuthorService(
             {
                 return "Every image must contain a valid PNG file.";
             }
-            var width = codec.Info.Width;
-            var height = codec.Info.Height;
-            if (width < MinimumDimension || height < MinimumDimension ||
-                width > MaximumDimension || height > MaximumDimension || (long)width * height > MaximumPixels)
+            if ((long)codec.Info.Width * codec.Info.Height > MaximumPixels)
             {
-                return $"PNG dimensions must be {MinimumDimension}–{MaximumDimension}px with at most {MaximumPixels:N0} pixels.";
+                return "The PNG is too large to process safely.";
             }
             using var bitmap = SKBitmap.Decode(source);
             return bitmap is null ? "Every image must decode as a valid PNG file." : null;
