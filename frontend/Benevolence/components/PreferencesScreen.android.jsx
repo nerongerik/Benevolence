@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: '#373027', flex: 1 },
   screen: { flex: 1, paddingHorizontal: 25 },
   content: { alignSelf: 'center', maxWidth: 390, paddingBottom: 24, width: '100%' },
-  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, letterSpacing: -2, lineHeight: 41, marginBottom: 20, marginTop: 25 },
+  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, letterSpacing: -2, lineHeight: 51, marginBottom: 20, marginTop: 25 },
   section: { borderTopColor: 'rgba(255,250,240,0.14)', borderTopWidth: 1, paddingBottom: 14, paddingTop: 15 },
   sectionHeading: { alignItems: 'center', flexDirection: 'row', gap: 9, marginBottom: 18.5 },
   sectionIcon: { height: 17, tintColor: '#e2b878', width: 17 },

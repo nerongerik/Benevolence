@@ -141,6 +141,9 @@ export const notificationPresentation = (notificationPreference, state) => {
   if (state.status === 'active' && state.permission === 'granted') {
     return { kind: 'active', action: null, showReminder: true };
   }
+  if (state.status === 'syncing') {
+    return { kind: 'pending', action: null, showReminder: true };
+  }
   if (state.status === 'permission-denied') {
     return {
       kind: state.permission === 'prompt' ? 'permission-request' : 'permission-denied',

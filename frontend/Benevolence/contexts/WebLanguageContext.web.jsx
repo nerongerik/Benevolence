@@ -15,7 +15,11 @@ export const WebLanguageProvider = ({ children }) => {
   const [language, setLanguageState] = useState('en');
 
   useEffect(() => {
-    setLanguageState(readWebLanguage(browserStorage()));
+    const storage = browserStorage();
+    const requestedLanguage = new URLSearchParams(globalThis.window?.location.search).get('language');
+    const initialLanguage = isWebLanguage(requestedLanguage) ? requestedLanguage : readWebLanguage(storage);
+    setLanguageState(initialLanguage);
+    if (isWebLanguage(requestedLanguage)) writeWebLanguage(storage, requestedLanguage);
     const synchronize = event => {
       if (event.key === webLanguageStorageKey) setLanguageState(isWebLanguage(event.newValue) ? event.newValue : 'en');
     };

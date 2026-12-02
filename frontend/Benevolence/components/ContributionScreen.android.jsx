@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: '#373027', flex: 1 },
   screen: { flex: 1 },
   content: { alignSelf: 'center', maxWidth: 390, paddingBottom: 24, paddingHorizontal: 25, width: '100%' },
-  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, fontWeight: '400', letterSpacing: -2, lineHeight: 41, marginBottom: 20, marginTop: 25 },
+  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, fontWeight: '400', letterSpacing: -2, lineHeight: 51, marginBottom: 20, marginTop: 25 },
   field: { gap: 6, marginBottom: 13 },
   label: { color: 'rgba(255,250,240,0.87)', fontFamily: fonts.editorial, fontSize: 10, fontWeight: '600', letterSpacing: 0.25 },
   required: { color: '#e2b878', fontFamily: fonts.editorial },
