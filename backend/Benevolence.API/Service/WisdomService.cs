@@ -17,6 +17,7 @@ public sealed record WisdomOperationResult<T>(WisdomOperationStatus Status, T? V
 
 public interface IWisdomService
 {
+    Task<IReadOnlyList<FurtherReadingResponse>> ListFurtherReadingAsync(CancellationToken cancellationToken);
     Task<PagedResponse<WisdomSummaryResponse>> ListAsync(
         string search, Guid? authorId, string category, string sort, string direction,
         int page, int pageSize, CancellationToken cancellationToken);
@@ -39,6 +40,10 @@ public sealed class WisdomService(
     TimeProvider timeProvider,
     ILogger<WisdomService> logger) : IWisdomService
 {
+    public async Task<IReadOnlyList<FurtherReadingResponse>> ListFurtherReadingAsync(CancellationToken cancellationToken) =>
+        (await repository.ListFurtherReadingAsync(cancellationToken))
+        .Select(item => new FurtherReadingResponse(item.English, item.Serbian)).ToArray();
+
     public const int DefaultPageSize = 20;
     public const int MaximumPageSize = 100;
     public const int MaximumSearchLength = 200;

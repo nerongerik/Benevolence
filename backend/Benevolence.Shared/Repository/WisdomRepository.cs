@@ -20,6 +20,7 @@ public sealed record ForceSelectionResult(WisdomMutationStatus Status, DateTime?
 
 public interface IWisdomRepository
 {
+    Task<IReadOnlyList<FurtherReading>> ListFurtherReadingAsync(CancellationToken cancellationToken);
     Task<(IReadOnlyList<WisdomSummaryResponse> Items, int TotalCount)> ListAsync(
         string search,
         Guid? authorId,
@@ -43,6 +44,12 @@ public interface IWisdomRepository
 
 public sealed class WisdomRepository(BenevolenceContext context) : IWisdomRepository
 {
+    public async Task<IReadOnlyList<FurtherReading>> ListFurtherReadingAsync(CancellationToken cancellationToken) =>
+        (await context.Wisdoms.AsNoTracking()
+            .Select(wisdom => wisdom.FurtherReading)
+            .ToListAsync(cancellationToken))
+        .SelectMany(reading => reading).ToArray();
+
     public async Task<(IReadOnlyList<WisdomSummaryResponse> Items, int TotalCount)> ListAsync(
         string search,
         Guid? authorId,

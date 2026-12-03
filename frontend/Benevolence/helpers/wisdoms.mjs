@@ -9,6 +9,16 @@ const reading = value => value && (typeof value.english === 'string' || value.en
   (value.english === null || singleLine(value.english)) &&
   (value.serbian === null || singleLine(value.serbian)) &&
   (value.english?.trim() || value.serbian?.trim());
+
+export const furtherReadingSuggestions = (items, language, prefix) => {
+  if ([...prefix].length < 2) return [];
+  const seen = new Set();
+  return items.map(item => item[language]).filter(value => {
+    if (!value || !value.toLocaleLowerCase().startsWith(prefix.toLocaleLowerCase()) || seen.has(value)) return false;
+    seen.add(value);
+    return true;
+  });
+};
 export const wisdomCategories = Object.freeze([
   { value: 'religious', labels: { en: 'Religious', sr: 'Религијска' } },
   { value: 'everyday', labels: { en: 'Secular', sr: 'Световна' } },
@@ -138,12 +148,20 @@ export const submissionTranslationPlaceholder = (submission, targetLanguage, fie
 };
 
 export const createWisdomClient = (auth = editorAuth) => {
+  let readingCache;
   const json = (path, method, body) => auth.authenticatedFetch(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   return {
+    furtherReading: () => readingCache ??= (async () => {
+      const value = await (await checked(await auth.authenticatedFetch('/api/wisdom/further-reading'))).json();
+      if (!Array.isArray(value) || !value.every(item => item &&
+        (item.english === null || singleLine(item.english)) &&
+        (item.serbian === null || singleLine(item.serbian)))) throw new WisdomError(WisdomErrorCode.INVALID);
+      return value;
+    })().catch(error => { readingCache = undefined; throw error; }),
     list: async ({ search = '', authorId, category = 'all', sort = 'quoteEnglish', direction = 'asc', page = 1, pageSize = 20, signal } = {}) => {
       const query = new URLSearchParams({ search, category, sort, direction, page: String(page), pageSize: String(pageSize) });
       if (authorId) query.set('authorId', authorId);
@@ -168,19 +186,26 @@ export const createWisdomClient = (auth = editorAuth) => {
     create: async request => {
       const value = await (await checked(await json('/api/wisdom', 'POST', createWisdomPayload(request)))).json();
       if (!isWisdomDetail(value)) throw new WisdomError(WisdomErrorCode.INVALID);
+      readingCache = undefined;
       return value;
     },
     accept: async (submissionId, request) => {
       const value = await (await checked(await json(`/api/wisdom/submissions/${submissionId}/accept`, 'POST', acceptSubmissionPayload(request)))).json();
       if (!isWisdomDetail(value)) throw new WisdomError(WisdomErrorCode.INVALID);
+      readingCache = undefined;
       return value;
     },
     update: async (id, request) => {
       const value = await (await checked(await json(`/api/wisdom/${id}`, 'PUT', updateWisdomPayload(request)))).json();
       if (!isWisdomDetail(value)) throw new WisdomError(WisdomErrorCode.INVALID);
+      readingCache = undefined;
       return value;
     },
-    delete: async id => checked(await auth.authenticatedFetch(`/api/wisdom/${id}`, { method: 'DELETE' })),
+    delete: async id => {
+      const response = await checked(await auth.authenticatedFetch(`/api/wisdom/${id}`, { method: 'DELETE' }));
+      readingCache = undefined;
+      return response;
+    },
     forceToday: async (wisdomId, confirmed = false) => {
       const value = await (await checked(await json('/api/wisdom/force-today', 'POST', { wisdomId, confirmed }))).json();
       if (value?.wisdomId !== wisdomId || Number.isNaN(Date.parse(value.selectedAtUtc))) throw new WisdomError(WisdomErrorCode.INVALID);
