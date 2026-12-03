@@ -51,7 +51,6 @@ export const strings = {
     categoryEveryday: 'EVERYDAY',
     categoryUniversal: 'UNIVERSAL',
     categoryUnknown: 'Uncategorized',
-    notFound: 'Page not found',
     home: 'Home',
   },
   [Language.SERBIAN]: {
@@ -104,7 +103,6 @@ export const strings = {
     categoryEveryday: 'СВАКОДНЕВНА',
     categoryUniversal: 'УНИВЕРЗАЛНА',
     categoryUnknown: 'Без категорије',
-    notFound: 'Страница није пронађена',
     home: 'Почетна',
   },
 };

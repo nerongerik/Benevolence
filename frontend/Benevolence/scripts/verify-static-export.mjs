@@ -12,6 +12,7 @@ const pages = [
   ['dashboard.html', 'Dashboard — Benevolence'],
 ];
 
+await assert.rejects(access(resolve('dist/+not-found.html')));
 for (const asset of ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'site.webmanifest', 'robots.txt']) {
   await access(resolve('dist', asset));
 }
@@ -41,7 +42,7 @@ if (publicIndexing) {
   assert.match(robots, new RegExp(`Sitemap: ${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`));
   const sitemap = await readFile(resolve('dist/sitemap.xml'), 'utf8');
   for (const path of ['/', '/contact', '/privacy', '/login']) assert.match(sitemap, new RegExp(`<loc>${origin}${path}</loc>`));
-  for (const excluded of ['/dashboard', '/settings', '/contributing', '/onboarding', '/preferences', '/submissions', '/wisdom', '/+not-found', '/_layout']) assert.doesNotMatch(sitemap, new RegExp(`<loc>[^<]*${excluded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>`));
+  for (const excluded of ['/dashboard', '/settings', '/contributing', '/onboarding', '/preferences', '/submissions', '/wisdom', '/_layout']) assert.doesNotMatch(sitemap, new RegExp(`<loc>[^<]*${excluded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>`));
 } else {
   assert.equal(robots, 'User-agent: *\nDisallow: /\n');
 }

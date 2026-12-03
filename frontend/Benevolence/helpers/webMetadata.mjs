@@ -49,13 +49,8 @@ const pages = {
 };
 
 const crawlablePaths = new Set(['/', '/contact', '/privacy', '/login']);
-const notFound = {
-  en: { title: 'Page not found — Benevolence', description: 'The requested Benevolence page could not be found.' },
-  sr: { title: 'Страница није пронађена — Добротољубље', description: 'Тражена страница Добротољубља није пронађена.' },
-};
-
 export const webPageMetadata = (pathname, language = 'en') => {
-  const page = pages[pathname] || notFound;
+  const page = pages[pathname] || pages['/'];
   const localized = page[language] || page.en;
   const privatePage = !crawlablePaths.has(pathname);
   const indexable = PUBLIC_WEB_INDEXING && !privatePage;
@@ -86,12 +81,3 @@ export const webPageMetadata = (pathname, language = 'en') => {
     manifest: '/site.webmanifest',
   };
 };
-
-export const noindexWebMetadata = title => ({
-  ...webPageMetadata('/'),
-  title,
-  robots: { index: false, follow: false, noarchive: true },
-  alternates: undefined,
-  openGraph: undefined,
-  twitter: undefined,
-});

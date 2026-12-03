@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import NotificationLifecycle from '../components/NotificationLifecycle';
+import VersionUpdate from '../components/VersionUpdate';
 import MobileRouteGuard from '../components/MobileRouteGuard';
 import WebBrowserPolicy from '../components/WebBrowserPolicy';
 import WebMetadata from '../components/WebMetadata';
@@ -37,6 +38,7 @@ export default function RootLayout() {
           <AppStateProvider>
             <StatusBar style="light" />
             <WebBrowserPolicy />
+            <VersionUpdate />
             <MobileRouteGuard>
               <NotificationLifecycle />
               <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }} />

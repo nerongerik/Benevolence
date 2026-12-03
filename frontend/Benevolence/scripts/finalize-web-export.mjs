@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const origin = (process.env.EXPO_PUBLIC_SITE_ORIGIN || 'https://www.dobrotoljublje.com').replace(/\/$/, '');
@@ -16,6 +16,7 @@ const robots = publicIndexing
   : 'User-agent: *\nDisallow: /\n';
 
 await mkdir(output, { recursive: true });
+await rm(resolve(output, '+not-found.html'), { force: true });
 await writeFile(resolve(output, 'site.webmanifest'), `${JSON.stringify({
   name: 'Benevolence',
   short_name: 'Benevolence',
