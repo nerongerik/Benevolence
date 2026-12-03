@@ -38,11 +38,12 @@ export default function RootLayout() {
           <AppStateProvider>
             <StatusBar style="light" />
             <WebBrowserPolicy />
-            <VersionUpdate />
-            <MobileRouteGuard>
-              <NotificationLifecycle />
-              <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }} />
-            </MobileRouteGuard>
+            <VersionUpdate>
+              <MobileRouteGuard>
+                <NotificationLifecycle />
+                <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }} />
+              </MobileRouteGuard>
+            </VersionUpdate>
           </AppStateProvider>
         </SessionProvider>
       </WebLanguageProvider>

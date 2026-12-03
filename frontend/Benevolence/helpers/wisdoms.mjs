@@ -153,7 +153,9 @@ export const createWisdomClient = (auth = editorAuth) => {
         !Number.isInteger(value.totalCount) || value.totalCount < 0 || !value.items.every(item =>
           guid.test(item?.id) && guid.test(item.authorId) && localized(item.authorName) && localized(item.quote) &&
           wisdomCategories.some(category => category.value === item.category) &&
-          (typeof item.contributorName === 'string' || item.contributorName === null) && typeof item.isCurrent === 'boolean')) {
+          (typeof item.contributorName === 'string' || item.contributorName === null) && typeof item.isCurrent === 'boolean' &&
+          Array.isArray(item.currentCategories) && item.currentCategories.every(type => wisdomCategories.some(category => category.value === type)) &&
+          item.isCurrent === (item.currentCategories.length > 0))) {
         throw new WisdomError(WisdomErrorCode.INVALID);
       }
       return value;

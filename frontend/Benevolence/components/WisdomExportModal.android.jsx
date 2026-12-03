@@ -1,16 +1,15 @@
 import * as Sharing from 'expo-sharing';
 import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Image, Linking, Modal, PixelRatio, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot, { captureRef, releaseCapture } from 'react-native-view-shot';
 import { text } from '../constants/strings.mjs';
 import { fonts } from '../constants/theme';
 import { createWisdomExportCoordinator, ExportErrorCode } from '../helpers/wisdomExport.mjs';
 
-const getImageSize = imageUrl => new Promise((resolve, reject) => {
-  Image.getSize(imageUrl, (width, height) => resolve({ width, height }), reject);
-});
+const EXPORT_SIZE = { width: 1080, height: 1920 };
+const DESIGN_WIDTH = 360;
 
 export default function WisdomExportModal({ destination, imageUrl, language, onClose, visible, wisdom }) {
   const shotRef = useRef(null);
@@ -23,11 +22,9 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
   const coordinatorRef = useRef(null);
   if (!coordinatorRef.current) {
     coordinatorRef.current = createWisdomExportCoordinator({
-      getImageSize,
+      getImageSize: () => EXPORT_SIZE,
       isSharingAvailable: Sharing.isAvailableAsync,
-      capture: (target, size) => captureRef(target, {
-        format: 'png', height: size.height, quality: 1, result: 'tmpfile', width: size.width,
-      }),
+      capture: target => captureRef(target, { format: 'png', result: 'tmpfile' }),
       share: (uri, dialogTitle) => Sharing.shareAsync(uri, { dialogTitle, mimeType: 'image/png' }),
       save: uri => Asset.create(uri),
       needsSavePermission: Number(Platform.Version) < 29,
@@ -70,8 +67,9 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
     closeRef.current();
   };
   const imageSize = exportState.size;
-  const compositionWidth = Math.min(width, 420);
-  const compositionHeight = imageSize ? compositionWidth * imageSize.height / imageSize.width : 0;
+  const compositionWidth = EXPORT_SIZE.width / PixelRatio.get();
+  const compositionHeight = EXPORT_SIZE.height / PixelRatio.get();
+  const layoutScale = compositionWidth / DESIGN_WIDTH;
   const compositionScale = imageSize ? Math.min(
     1,
     (width - insets.left - insets.right - 32) / compositionWidth,
@@ -114,14 +112,14 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
               <Image
                 onError={() => coordinatorRef.current.imageFailed(exportState.session)}
                 onLoad={() => coordinatorRef.current.imageLoaded(exportState.session)}
-                resizeMode="stretch"
+                resizeMode="cover"
                 source={{ uri: imageUrl }}
                 style={StyleSheet.absoluteFill}
               />
-              <Text style={styles.brand}>{language === 1 ? 'Добротољубље' : 'Benevolence'}</Text>
-              <View style={styles.copy}>
-                <Text style={styles.quote}>“{wisdom.quote[language]}”</Text>
-                <Text style={styles.author}>— {wisdom.authorName[language]}</Text>
+              <Text allowFontScaling={false} style={[styles.brand, { fontSize: 16 * layoutScale, left: 24 * layoutScale, top: 24 * layoutScale }]}>{language === 1 ? 'Добротољубље' : 'Benevolence'}</Text>
+              <View style={[styles.copy, { gap: 16 * layoutScale, padding: 24 * layoutScale }]}>
+                <Text allowFontScaling={false} style={[styles.quote, { fontSize: 30 * layoutScale, lineHeight: 45 * layoutScale }]}>“{wisdom.quote[language]}”</Text>
+                <Text allowFontScaling={false} style={[styles.author, { fontSize: 20 * layoutScale, lineHeight: 30 * layoutScale }]}>— {wisdom.authorName[language]}</Text>
               </View>
             </ViewShot>
           </View>}
@@ -163,11 +161,11 @@ const styles = StyleSheet.create({
   overlay: { alignItems: 'center', backgroundColor: '#000', flex: 1, justifyContent: 'center' },
   modalSafeArea: { alignItems: 'center', flex: 1, justifyContent: 'center', width: '100%' },
   compositionViewport: { alignItems: 'center', justifyContent: 'center' },
-  composition: { overflow: 'hidden', padding: 24 },
-  brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 16, left: 24, opacity: 0.8, position: 'absolute', top: 24, zIndex: 1 },
-  copy: { alignItems: 'center', flex: 1, gap: 16, justifyContent: 'center', zIndex: 1 },
-  quote: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 30, fontWeight: '600', lineHeight: 45, textAlign: 'center' },
-  author: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontSize: 20, lineHeight: 30, textAlign: 'center' },
+  composition: { overflow: 'hidden' },
+  brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial, opacity: 0.8, position: 'absolute', zIndex: 1 },
+  copy: { alignItems: 'center', flex: 1, justifyContent: 'center', zIndex: 1 },
+  quote: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontWeight: '600', textAlign: 'center' },
+  author: { ...shadow, color: '#fff', fontFamily: fonts.editorial, textAlign: 'center' },
   messagePanel: { alignItems: 'center', backgroundColor: '#373027', borderColor: 'rgba(255,250,240,0.2)', borderRadius: 3, borderWidth: 1, gap: 14, marginHorizontal: 25, maxWidth: 390, padding: 24, width: '86%' },
   message: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   primaryAction: { alignItems: 'center', backgroundColor: '#d8ae70', borderRadius: 3, justifyContent: 'center', minHeight: 44, paddingHorizontal: 24 },

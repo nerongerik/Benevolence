@@ -77,7 +77,8 @@ public sealed record WisdomSummaryResponse(
     string[] Quote,
     string Category,
     string? ContributorName,
-    bool IsCurrent);
+    bool IsCurrent,
+    IReadOnlyList<string> CurrentCategories);
 
 public sealed record WisdomDetailResponse(
     Guid Id,

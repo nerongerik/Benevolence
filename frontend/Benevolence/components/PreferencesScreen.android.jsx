@@ -150,7 +150,7 @@ export default function PreferencesScreen() {
           </PreferenceSection>
 
           <View style={styles.standardSection}>
-            <Text style={styles.standardText}>{t.standard}</Text>
+            <Text style={styles.standardText}>* {t.standard}</Text>
           </View>
 
           <View style={styles.contactSection}>
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   turnOff: { alignSelf: 'center', justifyContent: 'center', marginTop: 8, minHeight: 32, paddingHorizontal: 8 },
   turnOffText: { color: 'rgba(255,250,240,0.56)', fontFamily: fonts.editorial, fontSize: 9, textDecorationLine: 'underline' },
   standardSection: { paddingBottom: 14, paddingTop: 15 },
-  standardText: { color: 'rgba(255,250,240,0.63)', fontFamily: fonts.editorial, fontSize: 12, lineHeight: 20 },
+  standardText: { color: 'rgba(255,250,240,0.63)', fontFamily: fonts.editorial, fontSize: 12, lineHeight: 20, textAlign: 'center' },
   contactSection: { borderTopColor: 'rgba(255,250,240,0.14)', borderTopWidth: 1, marginTop: 9, paddingTop: 15 },
   contactText: { color: 'rgba(255,250,240,0.63)', fontFamily: fonts.editorial, fontSize: 12, lineHeight: 20 },
   footer: { alignItems: 'center', marginTop: 100 },

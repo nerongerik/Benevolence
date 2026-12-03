@@ -1,3 +1,3 @@
-export default function VersionUpdate() {
-  return null;
+export default function VersionUpdate({ children }) {
+  return children;
 }

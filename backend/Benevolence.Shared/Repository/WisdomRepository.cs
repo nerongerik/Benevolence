@@ -89,7 +89,8 @@ public sealed class WisdomRepository(BenevolenceContext context) : IWisdomReposi
                 wisdom.Quote,
                 wisdom.Category,
                 wisdom.ContributorName,
-                wisdom.TodaySelections.Any()))
+                wisdom.TodaySelections.Any(),
+                wisdom.TodaySelections.Select(today => today.Type).ToArray()))
             .ToListAsync(cancellationToken);
         return (items, totalCount);
     }

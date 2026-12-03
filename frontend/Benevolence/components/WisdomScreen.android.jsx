@@ -22,6 +22,7 @@ import CenteredMessage from './CenteredMessage';
 import FogReveal from './FogReveal';
 import WisdomExportModal from './WisdomExportModal';
 import WisdomMenu from './WisdomMenu';
+import { useVersionUpdateBlocked } from './VersionUpdate';
 import { text } from '../constants/strings.mjs';
 import { colors, fonts, spacing } from '../constants/theme';
 import { useAppState } from '../contexts/AppStateContext';
@@ -55,6 +56,8 @@ function FogLine({ children, style, visible }) {
 export default function WisdomScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
+  const updateBlocked = useVersionUpdateBlocked();
+  const revealFocused = isFocused && !updateBlocked;
   const { height, width } = useWindowDimensions();
   const {
     completeWisdomReveal,
@@ -133,7 +136,7 @@ export default function WisdomScreen() {
     if (!transition) return;
     const { generation, identity: transitionIdentity, key, kind, reduced } = transition;
     const current = () => generation === generationRef.current && key === currentKeyRef.current &&
-      isFocused && AppState.currentState === 'active';
+      revealFocused && AppState.currentState === 'active';
     if (!current()) return;
     revealTransitionRef.current = null;
     setPhase(RevealPhase.QUOTE);
@@ -155,7 +158,7 @@ export default function WisdomScreen() {
     animationsRef.current.push(quote);
     quote.start(({ finished: quoteFinished }) => {
       if (!quoteFinished || !current()) return;
-      if (shouldSettleVibrate({ appState: AppState.currentState, isFocused, kind, reducedMotion: reduced, vibrated: vibratedRef.current })) {
+      if (shouldSettleVibrate({ appState: AppState.currentState, isFocused: revealFocused, kind, reducedMotion: reduced, vibrated: vibratedRef.current })) {
         vibratedRef.current = true;
         Vibration.vibrate(revealTiming.vibration);
       }
@@ -174,14 +177,14 @@ export default function WisdomScreen() {
           currentIdentityKey: currentKeyRef.current,
           generation,
           identityKey: key,
-          isFocused,
+          isFocused: revealFocused,
           phase: RevealPhase.AUTHOR,
         })) return;
         completeWisdomReveal(transitionIdentity).catch(() => {});
         setPhase(RevealPhase.READY);
       });
     });
-  }, [authorOpacity, completeWisdomReveal, isFocused, quoteOpacity, quoteTranslate]);
+  }, [authorOpacity, completeWisdomReveal, revealFocused, quoteOpacity, quoteTranslate]);
 
   useEffect(() => {
     let active = true;
@@ -215,7 +218,7 @@ export default function WisdomScreen() {
 
   useEffect(() => {
     stopQuotePreview();
-  }, [appState, currentIdentityKey, isFocused, language, stopQuotePreview]);
+  }, [appState, currentIdentityKey, language, revealFocused, stopQuotePreview]);
 
   useEffect(() => {
     if (!hydrated || !isFocused) return undefined;
@@ -292,17 +295,17 @@ export default function WisdomScreen() {
   }, [phase, reducedMotion, resetVisuals, revealKind]);
 
   useEffect(() => {
-    if (!identity || !isFocused || appState !== 'active') {
+    if (!identity || !revealFocused || appState !== 'active') {
       enteredRef.current = null;
       return;
     }
     if (enteredRef.current === currentIdentityKey) return;
     enteredRef.current = currentIdentityKey;
     recordWisdomEntry(identity).catch(() => {});
-  }, [appState, currentIdentityKey, identity, isFocused, recordWisdomEntry]);
+  }, [appState, currentIdentityKey, identity, recordWisdomEntry, revealFocused]);
 
   useEffect(() => {
-    if (revealKind !== RevealKind.FIRST || reducedMotion === null || !isFocused || appState !== 'active') return undefined;
+    if (revealKind !== RevealKind.FIRST || reducedMotion === null || !revealFocused || appState !== 'active') return undefined;
     const generation = generationRef.current;
     const lines = progressiveLines(language, 0);
     if (reducedMotion) {
@@ -335,20 +338,20 @@ export default function WisdomScreen() {
       delay += revealTiming.character;
     }
     return () => timers.forEach(clearTimeout);
-  }, [appState, currentIdentityKey, isFocused, language, reducedMotion, revealKind]);
+  }, [appState, currentIdentityKey, language, reducedMotion, revealFocused, revealKind]);
 
   useEffect(() => {
-    if (isFocused && appState === 'active') return;
+    if (revealFocused && appState === 'active') return;
     if (!revealKind) return;
     generationRef.current += 1;
     const nextKind = phase === RevealPhase.READY ? RevealKind.REPEAT : revealKind;
     setRevealKind(nextKind);
     resetVisuals(nextKind);
-  }, [appState, isFocused, phase, resetVisuals, revealKind]);
+  }, [appState, phase, resetVisuals, revealFocused, revealKind]);
 
   useEffect(() => {
     if (!revealKind || reducedMotion === null || imageFailed ||
-      !revealCanAdvance({ appState, imageReady, introComplete, isFocused, kind: revealKind })) return undefined;
+      !revealCanAdvance({ appState, imageReady, introComplete, isFocused: revealFocused, kind: revealKind })) return undefined;
     if (![RevealPhase.WAITING, RevealPhase.QUICK].includes(phase)) return undefined;
     const generation = generationRef.current;
     const key = currentIdentityKey;
@@ -358,7 +361,7 @@ export default function WisdomScreen() {
       return animation;
     };
     const current = () => generation === generationRef.current && key === currentKeyRef.current &&
-      isFocused && AppState.currentState === 'active';
+      revealFocused && AppState.currentState === 'active';
     const finish = () => {
       if (!current()) return;
       setPhase(RevealPhase.READY);
@@ -406,7 +409,7 @@ export default function WisdomScreen() {
     imageReady,
     introOpacity,
     introComplete,
-    isFocused,
+    revealFocused,
     phase,
     quoteOpacity,
     quoteTranslate,
@@ -414,7 +417,7 @@ export default function WisdomScreen() {
     revealKind,
   ]);
 
-  const interactions = interactionsEnabled(phase);
+  const interactions = !updateBlocked && interactionsEnabled(phase);
   const openMenu = useCallback(() => {
     if (interactions && !quoteTouchSequenceRef.current) setMenuOpen(true);
   }, [interactions]);
