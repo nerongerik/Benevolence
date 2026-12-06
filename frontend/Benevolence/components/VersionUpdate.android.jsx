@@ -16,7 +16,7 @@ export const useVersionUpdateBlocked = () => useContext(VersionUpdateContext);
 
 export default function VersionUpdate({ children }) {
   const pathname = usePathname();
-  const { hydrated, language, reveal, wisdomState } = useAppState();
+  const { clearSavedWisdom, hydrated, language, reveal, wisdomState } = useAppState();
   const [status, setStatus] = useState(null);
   const [dismissed, setDismissed] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -45,6 +45,10 @@ export default function VersionUpdate({ children }) {
     })();
     return () => { mounted = false; clearTimeout(timeout); controller.abort(); };
   }, []);
+
+  useEffect(() => {
+    if (hydrated && status) clearSavedWisdom();
+  }, [clearSavedWisdom, hydrated, status]);
 
   const optional = status === 'available';
   const visible = hydrated && (status === 'required' || (optional && !dismissed));

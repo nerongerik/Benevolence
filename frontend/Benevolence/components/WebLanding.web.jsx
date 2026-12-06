@@ -89,11 +89,11 @@ export default function WebLanding() {
         <div className="landing-hero-content">
           <h1 id="landing-hero-title">{text.title}</h1>
           <p className="landing-hero-description">{text.description}</p>
-          <div className="landing-play-button" aria-label={text.cta}>
+          <a className="landing-play-button" href="https://play.google.com/store/apps/details?id=com.nerongerik.benevolence" aria-label={text.cta}>
             <GooglePlayMark />
             <strong>Google Play</strong>
             <ArrowUpRight size={17} />
-          </div>
+          </a>
         </div>
         <p className="landing-developer-credit">developed by nerongerik</p>
       </section>

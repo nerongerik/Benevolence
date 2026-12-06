@@ -78,6 +78,7 @@ export default function ContributionScreen() {
   const submissionAbortRef = useRef(null);
   const entrance = useRef(new Animated.Value(-12)).current;
   const text = copy[draftLanguage];
+  const requiredFieldsFilled = Boolean(signingName.trim() && email.trim() && authorText.trim() && quote.trim());
   const back = useCallback(() => {
     router.replace('/wisdom');
     return true;
@@ -219,7 +220,7 @@ export default function ContributionScreen() {
                 </Field>
 
                 <View style={styles.actions}>
-                  <Action disabled={submitting} label={submitting ? text.submitting : text.submit} onPress={submit} />
+                  <Action disabled={submitting || !requiredFieldsFilled} label={submitting ? text.submitting : text.submit} onPress={submit} />
                   <Action disabled={submitting} label={text.cancel} onPress={back} secondary />
                 </View>
           </ScrollView>

@@ -112,6 +112,7 @@
   line-height: 1.55;
 }
 .landing-play-button {
+  text-decoration: none;
   width: fit-content;
   display: inline-flex;
   align-items: center;
