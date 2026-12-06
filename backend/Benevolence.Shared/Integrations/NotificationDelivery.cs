@@ -211,8 +211,8 @@ public sealed class FirebaseNotificationSender(
             {
                 Title = serbian ? "Свакодневни подсетник" : "Daily Reminder",
                 Body = serbian
-                    ? "Погледај шта је данашња мудрост спремила за тебе!"
-                    : "See what today's wisdom has in store!",
+                    ? "Данашња мудрост је спремна."
+                    : "Today's Wisdom is ready.",
             },
             Data = new Dictionary<string, string> { ["route"] = "wisdom" },
             Android = new AndroidConfig

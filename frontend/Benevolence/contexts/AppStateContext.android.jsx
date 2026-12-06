@@ -59,6 +59,7 @@ export const AppStateProvider = ({ children }) => {
   const requestGateRef = useRef(createLatestRequestGate());
   const abortRef = useRef(null);
   const cacheWriteRef = useRef(Promise.resolve());
+  const updateCacheClearedRef = useRef(false);
   const revealWriteRef = useRef(Promise.resolve());
 
   const submitConsumerMutation = useCallback(async command => {
@@ -116,7 +117,7 @@ export const AppStateProvider = ({ children }) => {
 
       const entry = { audience, fetchedUtcDay: utcDay(), wisdom, displayedImageUrl: null };
       cacheWriteRef.current = cacheWriteRef.current.then(async () => {
-        if (!requestGateRef.current.isCurrent(token) || preferencesRef.current.wisdomPreference !== audience) return;
+        if (updateCacheClearedRef.current || !requestGateRef.current.isCurrent(token) || preferencesRef.current.wisdomPreference !== audience) return;
         cacheRef.current = { version: 2, entries: { ...cacheRef.current.entries, [audience]: entry } };
         try {
           await AsyncStorage.setItem(storageKeys.WISDOM_CACHE, JSON.stringify(cacheRef.current));
@@ -355,6 +356,7 @@ export const AppStateProvider = ({ children }) => {
   }, [persistReveal]);
 
   const rememberWisdomImage = useCallback((identity, imageUrl) => {
+    if (updateCacheClearedRef.current) return Promise.resolve(false);
     const entry = cacheRef.current.entries[identity?.audience];
     const current = wisdomIdentity(entry?.wisdom, entry?.fetchedUtcDay, identity?.audience);
     if (!sameWisdomIdentity(identity, current) || !entry.wisdom.authorImageUrls.includes(imageUrl)) {
@@ -366,7 +368,7 @@ export const AppStateProvider = ({ children }) => {
     const write = async () => {
       const latestEntry = cacheRef.current.entries[identity.audience];
       const latest = wisdomIdentity(latestEntry?.wisdom, latestEntry?.fetchedUtcDay, identity.audience);
-      if (!sameWisdomIdentity(identity, latest) || latestEntry.displayedImageUrl !== imageUrl) return false;
+      if (updateCacheClearedRef.current || !sameWisdomIdentity(identity, latest) || latestEntry.displayedImageUrl !== imageUrl) return false;
       try {
         await AsyncStorage.setItem(storageKeys.WISDOM_CACHE, JSON.stringify(cacheRef.current));
         return true;
@@ -376,6 +378,14 @@ export const AppStateProvider = ({ children }) => {
     };
     cacheWriteRef.current = cacheWriteRef.current.then(write, write);
     return cacheWriteRef.current;
+  }, []);
+
+  const clearSavedWisdom = useCallback(async () => {
+    if (updateCacheClearedRef.current) return;
+    updateCacheClearedRef.current = true;
+    await cacheWriteRef.current;
+    cacheRef.current = { version: 2, entries: {} };
+    try { await AsyncStorage.removeItem(storageKeys.WISDOM_CACHE); } catch {}
   }, []);
 
   return (
@@ -400,6 +410,7 @@ export const AppStateProvider = ({ children }) => {
       recordWisdomEntry: recordWisdomEntryState,
       completeWisdomReveal: completeWisdomRevealState,
       rememberWisdomImage,
+      clearSavedWisdom,
       reveal,
     }}>
       {children}

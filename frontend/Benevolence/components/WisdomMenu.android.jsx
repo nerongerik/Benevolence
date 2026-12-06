@@ -59,7 +59,7 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
   const sheetHeight = (height - insets.top - insets.bottom) * 0.6;
   const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
   const swipe = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => dy > 20 && Math.abs(dy) > Math.abs(dx),
+    onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 12 && Math.abs(dy) > Math.abs(dx),
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 60 || vy > 0.5) close();
     },
@@ -73,7 +73,12 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
         paddingRight: insets.right,
       }]}>
         <Pressable accessibilityLabel={text(language, 'closeMenu')} accessibilityRole="button" onPress={() => close()} style={StyleSheet.absoluteFill} />
-        <Animated.View {...swipe.panHandlers} style={[styles.sheet, { maxHeight: sheetHeight, transform: [{ translateY }] }]}>
+        <Animated.View style={[styles.sheet, { maxHeight: sheetHeight, transform: [{ translateY }] }]}>
+          <View {...swipe.panHandlers} style={styles.handleArea}>
+            <Pressable accessibilityLabel={text(language, 'closeMenu')} accessibilityRole="button" onPress={() => close()} style={styles.handleTouch}>
+              <View style={styles.handle} />
+            </Pressable>
+          </View>
           <ScrollView contentContainerStyle={styles.scrollContent} nestedScrollEnabled style={styles.scroll}>
             <View style={[styles.section, styles.countdownSection]}><Text style={[styles.body, styles.countdown]}>{text(language, 'nextWisdom')} {countdownClock}</Text><View style={styles.divider} /></View>
             {elaboration && <View style={styles.section}><Text style={styles.sectionHeading}>{text(language, 'editorialNote')}</Text><Text style={styles.body}>{elaboration}</Text><View style={styles.divider} /></View>}
@@ -109,6 +114,9 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
 const styles = StyleSheet.create({
   modal: { backgroundColor: 'rgba(17,15,12,0.49)', flex: 1, justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#373027', borderColor: 'rgba(255,250,240,0.2)', borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, overflow: 'hidden', shadowColor: '#0e0c09', shadowOffset: { height: -18, width: 0 }, shadowOpacity: 0.32, shadowRadius: 28 },
+  handleArea: { alignItems: 'center', height: 44 },
+  handleTouch: { alignItems: 'center', height: 44, paddingTop: 14, width: 80 },
+  handle: { backgroundColor: 'rgba(255,250,240,0.68)', borderRadius: 3, height: 5, width: 40 },
   scroll: { flexShrink: 1 },
   scrollContent: { paddingBottom: 16 },
   section: { paddingBottom: 23, paddingHorizontal: 24, paddingTop: 21, position: 'relative' },

@@ -17,7 +17,7 @@ export const revealTiming = Object.freeze({
   character: 72,
   linePause: 180,
   fogDissipate: 2860,
-  quoteFly: 1080,
+  quoteFly: 810,
   authorFade: 440,
   quickFade: 280,
   reducedFade: 140,
