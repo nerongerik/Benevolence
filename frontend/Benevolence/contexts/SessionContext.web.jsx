@@ -11,34 +11,23 @@ export const SessionProvider = ({ children }) => {
   const restore = useCallback(async () => {
     const operation = ++lifecycle.current;
     setSession(current => current.status === 'authenticated' ? current : loading);
-    try {
-      const result = await editorAuth.restore();
-      if (operation === lifecycle.current) setSession(result);
-      return result;
-    } catch (error) {
-      if (error?.code !== 'stale') throw error;
-      return null;
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const applyRestore = async () => {
-      const operation = ++lifecycle.current;
+    while (operation === lifecycle.current) {
       try {
         const result = await editorAuth.restore();
-        if (active && operation === lifecycle.current) setSession(result);
+        if (operation === lifecycle.current) setSession(result);
+        return result;
       } catch (error) {
         if (error?.code !== 'stale') throw error;
       }
-    };
-    applyRestore();
-    const unsubscribe = editorAuth.subscribe(() => {
-      setSession(loading);
-      applyRestore();
-    });
-    return () => { active = false; lifecycle.current += 1; unsubscribe(); };
+    }
+    return null;
   }, []);
+
+  useEffect(() => {
+    void restore();
+    const unsubscribe = editorAuth.subscribe(() => { void restore(); });
+    return () => { lifecycle.current += 1; unsubscribe(); };
+  }, [restore]);
 
   const value = useMemo(() => ({
     ...session,

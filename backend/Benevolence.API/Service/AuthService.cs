@@ -11,8 +11,8 @@ namespace Benevolence.API.Service;
 
 public sealed record AuthTokenSettings(byte[] SigningKey, string Issuer, string Audience)
 {
-    public static readonly TimeSpan AccessLifetime = TimeSpan.FromMinutes(15);
-    public static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(30);
+    public static readonly TimeSpan AccessLifetime = TimeSpan.FromHours(3);
+    public static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(365);
 }
 
 public interface IAuthService
