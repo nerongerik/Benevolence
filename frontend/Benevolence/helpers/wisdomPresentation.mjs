@@ -1,5 +1,5 @@
 import { Language } from '../constants/languages.mjs';
-import { isWisdomRevealComplete, millisecondsUntilNextUtcDay, wisdomIdentity } from './durableState.mjs';
+import { isWisdomRevealComplete, millisecondsUntilNextUtcDay } from './durableState.mjs';
 
 export const RevealKind = Object.freeze({ FIRST: 'first', REPEAT: 'repeat' });
 export const RevealPhase = Object.freeze({
@@ -26,12 +26,6 @@ export const revealTiming = Object.freeze({
 
 export const classifyReveal = (reveal, identity) =>
   isWisdomRevealComplete(reveal, identity) ? RevealKind.REPEAT : RevealKind.FIRST;
-
-export const updatePromptShowsFog = (pathname, wisdomState, reveal) => pathname === '/wisdom' &&
-  (!wisdomState.wisdom || classifyReveal(
-    reveal,
-    wisdomIdentity(wisdomState.wisdom, wisdomState.fetchedUtcDay),
-  ) === RevealKind.FIRST);
 
 export const revealCanAdvance = ({ appState, imageReady, introComplete, isFocused, kind }) =>
   appState === 'active' && isFocused && imageReady && (kind === RevealKind.REPEAT || introComplete);

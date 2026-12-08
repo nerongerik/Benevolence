@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing } from '../constants/theme';
+import { fonts, spacing } from '../constants/theme';
 import { useWebLanguage } from '../contexts/WebLanguageContext';
 
 const copy = {
@@ -21,8 +21,8 @@ export default function PlatformUnavailable() {
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', backgroundColor: colors.background, flex: 1, gap: spacing.medium, justifyContent: 'center', padding: spacing.large },
-  title: { color: colors.text, fontFamily: fonts.editorial, fontSize: 24, fontWeight: '700', textAlign: 'center' },
-  body: { color: colors.muted, fontFamily: fonts.editorial, fontSize: 17, textAlign: 'center' },
-  link: { color: colors.accent, fontFamily: fonts.editorial, fontSize: 17, marginTop: spacing.medium },
+  container: { alignItems: 'center', backgroundColor: '#373027', flex: 1, gap: spacing.medium, justifyContent: 'center', padding: spacing.large },
+  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 24, fontWeight: '700', textAlign: 'center' },
+  body: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 17, textAlign: 'center' },
+  link: { color: '#d8ae70', fontFamily: fonts.editorial, fontSize: 17, marginTop: spacing.medium },
 });
