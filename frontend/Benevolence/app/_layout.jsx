@@ -12,7 +12,7 @@ import WebMetadata from '../components/WebMetadata';
 import { AppStateProvider } from '../contexts/AppStateContext';
 import { SessionProvider } from '../contexts/SessionContext';
 import { WebLanguageProvider } from '../contexts/WebLanguageContext';
-import { colors, fonts } from '../constants/theme';
+import { fonts } from '../constants/theme';
 
 if (Platform.OS === 'android') SplashScreen.preventAutoHideAsync();
 
@@ -41,7 +41,7 @@ export default function RootLayout() {
             <VersionUpdate>
               <MobileRouteGuard>
                 <NotificationLifecycle />
-                <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerShown: false }} />
+                <Stack screenOptions={{ contentStyle: { backgroundColor: '#373027' }, headerShown: false }} />
               </MobileRouteGuard>
             </VersionUpdate>
           </AppStateProvider>

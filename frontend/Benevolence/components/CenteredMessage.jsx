@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from './Button';
-import { colors, fonts, spacing } from '../constants/theme';
+import { fonts, spacing } from '../constants/theme';
 
 export default function CenteredMessage({ message, action, onAction }) {
   return (
@@ -15,11 +15,11 @@ export default function CenteredMessage({ message, action, onAction }) {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: '#373027',
     flex: 1,
     gap: spacing.medium,
     justifyContent: 'center',
     padding: spacing.large,
   },
-  message: { color: colors.text, fontFamily: fonts.editorial, fontSize: 18, lineHeight: 27, maxWidth: 520, textAlign: 'center' },
+  message: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 18, lineHeight: 27, maxWidth: 520, textAlign: 'center' },
 });

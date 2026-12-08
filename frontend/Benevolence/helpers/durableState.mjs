@@ -11,9 +11,6 @@ export const storageKeys = Object.freeze({
   REVEAL: '@benevolence/reveal:v1',
 });
 
-export const clearDailyWisdomStorage = storage =>
-  storage.multiRemove([storageKeys.WISDOM_CACHE, storageKeys.REVEAL]);
-
 export const NotificationPreference = Object.freeze({
   UNDECIDED: 'undecided',
   ENABLED: 'enabled',
