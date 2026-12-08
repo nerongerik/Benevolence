@@ -632,6 +632,6 @@ const styles = StyleSheet.create({
   quotePressable: { flexShrink: 1, width: '100%' },
   quoteLayer: { alignItems: 'center', flexShrink: 1 },
   authorLayer: { alignItems: 'center', marginTop: spacing.large },
-  quote: { color: colors.text, flexShrink: 1, fontFamily: fonts.editorial, fontSize: 27, fontWeight: '400', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 16 },
+  quote: { color: colors.text, flexShrink: 1, fontFamily: fonts.editorial, fontSize: 27, fontWeight: '400', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.8625)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 16 },
   author: { color: colors.text, fontFamily: fonts.editorial, fontSize: 18, lineHeight: 27, textAlign: 'center', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
 });

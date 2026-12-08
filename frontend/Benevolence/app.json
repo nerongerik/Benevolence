@@ -3,7 +3,7 @@
     "name": "Benevolence",
     "slug": "benevolence",
     "scheme": "benevolence",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "orientation": "portrait",
     "platforms": [
       "android",

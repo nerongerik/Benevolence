@@ -11,6 +11,7 @@ import {
 import { createNotificationReconciler } from '../helpers/notificationSync.mjs';
 import {
   createLatestRequestGate,
+  clearDailyWisdomStorage,
   createMutationVersionWriter,
   createSerializedWriter,
   completeWisdomReveal,
@@ -91,6 +92,7 @@ export const AppStateProvider = ({ children }) => {
   );
 
   const loadWisdom = useCallback(async ({ force = false } = {}) => {
+    if (updateCacheClearedRef.current) return;
     const audience = preferencesRef.current.wisdomPreference || 'universal';
     const cached = !force ? selectCachedWisdomEntry(cacheRef.current, audience) : null;
     if (cached) {
@@ -125,12 +127,12 @@ export const AppStateProvider = ({ children }) => {
         }
       });
       await cacheWriteRef.current;
-      if (requestGateRef.current.isCurrent(token) && preferencesRef.current.wisdomPreference === audience) {
+      if (!updateCacheClearedRef.current && requestGateRef.current.isCurrent(token) && preferencesRef.current.wisdomPreference === audience) {
         setReveal(revealRef.current.entries[audience] ?? null);
         setWisdomState({ status: 'ready', wisdom, error: null, fetchedUtcDay: entry.fetchedUtcDay, displayedImageUrl: null });
       }
     } catch (error) {
-      if (error?.name === 'AbortError' || !requestGateRef.current.isCurrent(token)) return;
+      if (updateCacheClearedRef.current || error?.name === 'AbortError' || !requestGateRef.current.isCurrent(token)) return;
       setWisdomState({
         status: 'error',
         wisdom: null,
@@ -327,7 +329,7 @@ export const AppStateProvider = ({ children }) => {
   }, []);
 
   const persistReveal = useCallback(next => {
-    if (!next?.audience) return Promise.resolve(false);
+    if (updateCacheClearedRef.current || !next?.audience) return Promise.resolve(false);
     const store = { version: 3, entries: { ...revealRef.current.entries, [next.audience]: next } };
     revealRef.current = store;
     if (preferencesRef.current.wisdomPreference === next.audience) setReveal(next);
@@ -381,12 +383,21 @@ export const AppStateProvider = ({ children }) => {
   }, []);
 
   const clearSavedWisdom = useCallback(async () => {
-    if (updateCacheClearedRef.current) return;
     updateCacheClearedRef.current = true;
-    await cacheWriteRef.current;
+    requestGateRef.current.invalidate();
+    abortRef.current?.abort();
+    setWisdomState({ status: 'loading', wisdom: null, error: null, fetchedUtcDay: null, displayedImageUrl: null });
+    setReveal(null);
+    await Promise.all([cacheWriteRef.current, revealWriteRef.current]);
     cacheRef.current = { version: 2, entries: {} };
-    try { await AsyncStorage.removeItem(storageKeys.WISDOM_CACHE); } catch {}
+    revealRef.current = { version: 3, entries: {} };
+    await clearDailyWisdomStorage(AsyncStorage);
   }, []);
+
+  const resumeWisdomAfterUpdate = useCallback(() => {
+    updateCacheClearedRef.current = false;
+    void loadWisdom({ force: true });
+  }, [loadWisdom]);
 
   return (
     <AppStateContext.Provider value={{
@@ -411,6 +422,7 @@ export const AppStateProvider = ({ children }) => {
       completeWisdomReveal: completeWisdomRevealState,
       rememberWisdomImage,
       clearSavedWisdom,
+      resumeWisdomAfterUpdate,
       reveal,
     }}>
       {children}
