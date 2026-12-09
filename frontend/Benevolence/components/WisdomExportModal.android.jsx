@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Modal, PixelRatio, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ViewShot, { captureRef, releaseCapture } from 'react-native-view-shot';
+import { Language } from '../constants/languages.mjs';
 import { text } from '../constants/strings.mjs';
-import { fonts } from '../constants/theme';
+import { fonts, spacing, wisdomCopyStyles } from '../constants/theme';
 import { createWisdomExportCoordinator, ExportErrorCode } from '../helpers/wisdomExport.mjs';
+import { isLongQuote } from '../helpers/wisdomPresentation.mjs';
 
 const EXPORT_SIZE = { width: 1080, height: 2400 };
-const DESIGN_WIDTH = 360;
 
 export default function WisdomExportModal({ destination, imageUrl, language, onClose, visible, wisdom }) {
   const shotRef = useRef(null);
@@ -24,10 +25,13 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
     coordinatorRef.current = createWisdomExportCoordinator({
       getImageSize: () => EXPORT_SIZE,
       isSharingAvailable: Sharing.isAvailableAsync,
-      capture: (target, size) => captureRef(target, { ...size, format: 'png', result: 'tmpfile' }),
+      capture: async (target, size) => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return captureRef(target, { ...size, format: 'png', result: 'tmpfile' });
+      },
       share: (uri, dialogTitle) => Sharing.shareAsync(uri, { dialogTitle, mimeType: 'image/png' }),
       save: uri => Asset.create(uri),
-      needsSavePermission: Number(Platform.Version) < 29,
+      needsSavePermission: Number(Platform.Version) < 30,
       getSavePermission: () => getPermissionsAsync(true, ['photo']),
       requestSavePermission: () => requestPermissionsAsync(true, ['photo']),
       release: releaseCapture,
@@ -69,7 +73,8 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
   const imageSize = exportState.size;
   const compositionWidth = EXPORT_SIZE.width / PixelRatio.get();
   const compositionHeight = EXPORT_SIZE.height / PixelRatio.get();
-  const layoutScale = compositionWidth / DESIGN_WIDTH;
+  const layoutScale = compositionWidth / width;
+  const longQuote = wisdom && isLongQuote(wisdom.quote[language]);
   const compositionScale = imageSize ? Math.min(
     1,
     (width - insets.left - insets.right - 32) / compositionWidth,
@@ -116,10 +121,28 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
                 source={{ uri: imageUrl }}
                 style={StyleSheet.absoluteFill}
               />
-              <Text allowFontScaling={false} style={[styles.brand, { fontSize: 16 * layoutScale, left: 24 * layoutScale, top: 24 * layoutScale }]}>{language === 1 ? 'Добротољубље' : 'Benevolence'}</Text>
-              <View style={[styles.copy, { gap: 16 * layoutScale, padding: 24 * layoutScale }]}>
-                <Text allowFontScaling={false} style={[styles.quote, { fontSize: 30 * layoutScale, lineHeight: 45 * layoutScale }]}>“{wisdom.quote[language]}”</Text>
-                <Text allowFontScaling={false} style={[styles.author, { fontSize: 20 * layoutScale, lineHeight: 30 * layoutScale }]}>— {wisdom.authorName[language]}</Text>
+              <Text allowFontScaling={false} style={[styles.brand, { fontSize: 16 * layoutScale, left: 24 * layoutScale, top: 24 * layoutScale }]}>{language === Language.SERBIAN ? 'Добротољубље' : 'Benevolence'}</Text>
+              <View style={[styles.copy, {
+                paddingHorizontal: (spacing.medium + spacing.small) * layoutScale,
+                paddingTop: (insets.top + spacing.medium * 2) * layoutScale,
+                paddingBottom: (insets.bottom + spacing.medium * 2) * layoutScale,
+              }]}>
+                <Text adjustsFontSizeToFit style={[
+                  wisdomCopyStyles.quote,
+                  { fontSize: (longQuote ? wisdomCopyStyles.longQuote.fontSize : wisdomCopyStyles.quote.fontSize) * layoutScale,
+                    lineHeight: (longQuote ? wisdomCopyStyles.longQuote.lineHeight : wisdomCopyStyles.quote.lineHeight) * layoutScale,
+                    maxHeight: compositionHeight * 0.75,
+                    textShadowOffset: { width: 0, height: 3 * layoutScale },
+                    textShadowRadius: 16 * layoutScale },
+                ]}>“{wisdom.quote[language]}”</Text>
+                <Text style={[
+                  wisdomCopyStyles.author,
+                  { fontSize: (longQuote ? wisdomCopyStyles.longAuthor.fontSize : wisdomCopyStyles.author.fontSize) * layoutScale,
+                    lineHeight: (longQuote ? wisdomCopyStyles.longAuthor.lineHeight : wisdomCopyStyles.author.lineHeight) * layoutScale,
+                    marginTop: spacing.large * layoutScale,
+                    textShadowOffset: { width: 0, height: 2 * layoutScale },
+                    textShadowRadius: 6 * layoutScale },
+                ]}>— {wisdom.authorName[language]}</Text>
               </View>
             </ViewShot>
           </View>}
@@ -164,8 +187,6 @@ const styles = StyleSheet.create({
   composition: { overflow: 'hidden' },
   brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial, opacity: 0.8, position: 'absolute', zIndex: 1 },
   copy: { alignItems: 'center', flex: 1, justifyContent: 'center', zIndex: 1 },
-  quote: { ...shadow, color: '#fff', fontFamily: fonts.editorial, fontWeight: '600', textAlign: 'center' },
-  author: { ...shadow, color: '#fff', fontFamily: fonts.editorial, textAlign: 'center' },
   messagePanel: { alignItems: 'center', backgroundColor: '#373027', borderColor: 'rgba(255,250,240,0.2)', borderRadius: 3, borderWidth: 1, gap: 14, marginHorizontal: 25, maxWidth: 390, padding: 24, width: '86%' },
   message: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   primaryAction: { alignItems: 'center', backgroundColor: '#d8ae70', borderRadius: 3, justifyContent: 'center', minHeight: 44, paddingHorizontal: 24 },
