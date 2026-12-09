@@ -43,6 +43,8 @@ export const canCompleteVisibleReveal = ({
 
 export const interactionsEnabled = phase => phase === RevealPhase.READY;
 
+export const isLongQuote = quote => quote.length > 350 || quote.includes('\n\n');
+
 export const shouldSettleVibrate = ({ appState, isFocused, kind, reducedMotion, vibrated }) =>
   kind === RevealKind.FIRST && !reducedMotion && !vibrated && appState === 'active' && isFocused;
 

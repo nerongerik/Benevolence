@@ -31,6 +31,7 @@ import {
   chooseRandomImage,
   classifyReveal,
   interactionsEnabled,
+  isLongQuote,
   progressiveLines,
   RevealKind,
   RevealPhase,
@@ -486,6 +487,7 @@ export default function WisdomScreen() {
   }
 
   const lines = progressiveLines(language, characterCount);
+  const longQuote = wisdom && isLongQuote(wisdom.quote[language]);
   const showFog = wisdomState.status === 'loading' || revealKind === RevealKind.FIRST &&
     [RevealPhase.INTRO, RevealPhase.WAITING].includes(phase);
   const showFogCopy = imageReady && revealKind === RevealKind.FIRST &&
@@ -530,13 +532,13 @@ export default function WisdomScreen() {
                 onPress={event => event.stopPropagation()}
                 style={styles.quotePressable}
               >
-                <Text accessible={false} adjustsFontSizeToFit style={styles.quote}>“{wisdom.quote[language]}”</Text>
+                <Text accessible={false} adjustsFontSizeToFit style={[styles.quote, { maxHeight: height * 0.66 }, longQuote && styles.longQuote]}>“{wisdom.quote[language]}”</Text>
               </Pressable>
             </Animated.View>
           </View>
           <Animated.View pointerEvents="box-none" style={[styles.authorLayer, { opacity: authorOpacity }]}>
             <Pressable accessible={false} onPress={event => event.stopPropagation()}>
-              <Text style={styles.author}>— {wisdom.authorName[language]}</Text>
+              <Text style={[styles.author, longQuote && styles.longAuthor]}>— {wisdom.authorName[language]}</Text>
             </Pressable>
           </Animated.View>
         </View>
@@ -633,6 +635,8 @@ const styles = StyleSheet.create({
   quotePressable: { flexShrink: 1, width: '100%' },
   quoteLayer: { alignItems: 'center', flexShrink: 1 },
   authorLayer: { alignItems: 'center', marginTop: spacing.large },
-  quote: { color: '#fffaf0', flexShrink: 1, fontFamily: fonts.editorial, fontSize: 27, fontWeight: '400', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.8625)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 16 },
+  quote: { color: '#fffaf0', flexShrink: 1, fontFamily: fonts.editorial, fontSize: 24, fontWeight: '400', lineHeight: 36, textAlign: 'justify', textShadowColor: 'rgba(0,0,0,0.8625)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 16 },
+  longQuote: { fontSize: 20, lineHeight: 20 },
   author: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 18, lineHeight: 27, textAlign: 'center', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+  longAuthor: { fontSize: 15, lineHeight: 22.5 },
 });
