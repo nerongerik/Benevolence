@@ -10,16 +10,18 @@ const copy = {
   [Language.ENGLISH]: {
     label: 'Your Benevolence',
     religious: 'Religious', universal: 'Universal', everyday: 'Secular',
-    religiousDescription: 'In the world, not of the world! Your wisdom will be religious.',
-    universalDescription: 'If the salt loses taste, how shall it restore saltiness? Your wisdom will be universal.',
-    everydayDescription: 'Having eyes, you do not see; having ears, you do not hear. Your wisdom will be of this world.',
+    religiousDescription: 'In the world, not of the world! You will walk a narrow path.',
+    universalDescription: 'If the salt loses taste, how shall it restore saltiness? You will grow in all wisdom.',
+    everydayDescription: 'Having eyes, you do not see; having ears, you do not hear. Your science will be of this world.',
+    recommended: 'RECOMMENDED',
   },
   [Language.SERBIAN]: {
     label: 'Твоје Добротољубље',
     religious: 'Религијска', universal: 'Свеопшта', everyday: 'Световна',
-    religiousDescription: 'У свету, а не од света! Твоја свемудрост ће бити религијска.',
-    universalDescription: 'Ако со обљутави, чиме ће се осолити? Твоја ће мудрост бити свеопшта.',
+    religiousDescription: 'У свету, а не од света! Уским ћеш путем ходити.',
+    universalDescription: 'Ако со обљутави, чиме ће се осолити? Научићеш се великој мудрости.',
     everydayDescription: 'Очи имајући не видиш; уши имајући не чујеш. Твоја ће наука бити од овога света.',
+    recommended: 'ПРЕПОРУЧЕНО',
   },
 };
 
@@ -59,7 +61,10 @@ export default function WisdomPreferencePicker({ language, selected, onChange, d
           );
         })}
       </View>
-      {description && <Text accessibilityLiveRegion="polite" style={[styles.description, strongShadow && styles.strongShadow]}>{t[`${optimisticSelection}Description`]}</Text>}
+      {description && <View style={styles.descriptionBox} accessibilityLiveRegion="polite">
+        <Text style={[styles.description, strongShadow && styles.strongShadow]}>{t[`${optimisticSelection}Description`]}</Text>
+        {optimisticSelection === WisdomPreference.UNIVERSAL && <Text style={[styles.recommended, strongShadow && styles.strongShadow]}>{t.recommended}</Text>}
+      </View>}
     </View>
   );
 }
@@ -72,6 +77,8 @@ const styles = StyleSheet.create({
   icon: { height: 27, width: 27 },
   secularIcon: { height: 32, width: 32 },
   iconInactive: { opacity: 0.5 },
-  description: { color: 'rgba(255,250,240,0.9)', fontFamily: fonts.editorial, fontSize: 19, height: 116, lineHeight: 29, paddingTop: 17, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { height: 1, width: 0 }, textShadowRadius: 4 },
+  descriptionBox: { minHeight: 145, paddingTop: 17 },
+  description: { color: 'rgba(255,250,240,0.9)', fontFamily: fonts.editorial, fontSize: 19, lineHeight: 29, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { height: 1, width: 0 }, textShadowRadius: 4 },
+  recommended: { color: 'rgba(255,250,240,0.9)', fontFamily: fonts.editorial, fontSize: 16, fontWeight: '700', lineHeight: 24, marginTop: 5, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { height: 1, width: 0 }, textShadowRadius: 4 },
   strongShadow: { textShadowColor: '#000', textShadowOffset: { height: 2, width: 0 }, textShadowRadius: 6 },
 });

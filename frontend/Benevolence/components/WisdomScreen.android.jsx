@@ -23,7 +23,7 @@ import FogReveal from './FogReveal';
 import WisdomExportModal from './WisdomExportModal';
 import WisdomMenu from './WisdomMenu';
 import { text } from '../constants/strings.mjs';
-import { fonts, spacing } from '../constants/theme';
+import { fonts, spacing, wisdomCopyStyles } from '../constants/theme';
 import { useAppState } from '../contexts/AppStateContext';
 import { wisdomIdentity } from '../helpers/durableState.mjs';
 import {
@@ -532,13 +532,13 @@ export default function WisdomScreen() {
                 onPress={event => event.stopPropagation()}
                 style={styles.quotePressable}
               >
-                <Text accessible={false} adjustsFontSizeToFit style={[styles.quote, { maxHeight: height * 0.66 }, longQuote && styles.longQuote]}>“{wisdom.quote[language]}”</Text>
+                <Text accessible={false} adjustsFontSizeToFit style={[wisdomCopyStyles.quote, { maxHeight: height * 0.75 }, longQuote && wisdomCopyStyles.longQuote]}>“{wisdom.quote[language]}”</Text>
               </Pressable>
             </Animated.View>
           </View>
           <Animated.View pointerEvents="box-none" style={[styles.authorLayer, { opacity: authorOpacity }]}>
             <Pressable accessible={false} onPress={event => event.stopPropagation()}>
-              <Text style={[styles.author, longQuote && styles.longAuthor]}>— {wisdom.authorName[language]}</Text>
+              <Text style={[wisdomCopyStyles.author, longQuote && wisdomCopyStyles.longAuthor]}>— {wisdom.authorName[language]}</Text>
             </Pressable>
           </Animated.View>
         </View>
@@ -635,8 +635,4 @@ const styles = StyleSheet.create({
   quotePressable: { flexShrink: 1, width: '100%' },
   quoteLayer: { alignItems: 'center', flexShrink: 1 },
   authorLayer: { alignItems: 'center', marginTop: spacing.large },
-  quote: { color: '#fffaf0', flexShrink: 1, fontFamily: fonts.editorial, fontSize: 24, fontWeight: '400', lineHeight: 36, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.8625)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 16 },
-  longQuote: { fontSize: 20, lineHeight: 20 },
-  author: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 18, lineHeight: 27, textAlign: 'center', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
-  longAuthor: { fontSize: 15, lineHeight: 22.5 },
 });
