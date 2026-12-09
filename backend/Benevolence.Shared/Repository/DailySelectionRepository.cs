@@ -176,8 +176,7 @@ internal static class DailySelectionPolicy
     {
         var candidates = wisdoms
             .Where(wisdom => WisdomValues.IsEligible(audienceType, wisdom.Category))
-            .Select(wisdom => wisdom.Id)
-            .Distinct()
+            .DistinctBy(wisdom => wisdom.Id)
             .ToArray();
         if (candidates.Length == 0)
             return new(DailySelectionStatus.NoContent, Error: $"No wisdom is eligible for the {audienceType} audience.");
@@ -189,11 +188,24 @@ internal static class DailySelectionPolicy
         }
 
         var recentIds = recents.Select(recent => recent.WisdomId).ToHashSet();
-        var eligible = candidates.Where(id => !recentIds.Contains(id)).ToArray();
-        if (eligible.Length == 0)
+        if (candidates.All(wisdom => recentIds.Contains(wisdom.Id)))
             return new(DailySelectionStatus.InvalidState, Error: $"No {audienceType} audience wisdom is eligible outside its recent queue.");
 
-        var selectedId = eligible[random.Next(eligible.Length)];
+        var primary = candidates.Where(wisdom => wisdom.Category == audienceType).ToArray();
+        var universal = candidates.Where(wisdom => wisdom.Category == WisdomValues.UniversalCategory).ToArray();
+        Guid selectedId;
+        while (true)
+        {
+            var pool = audienceType == WisdomValues.UniversalCategory
+                ? candidates
+                : random.Next(4) == 0 ? universal : primary;
+            if (pool.Length == 0)
+                continue;
+
+            selectedId = pool[random.Next(pool.Length)].Id;
+            if (!recentIds.Contains(selectedId))
+                break;
+        }
         var evicted = recents
             .OrderBy(recent => recent.Date)
             .ThenBy(recent => recent.WisdomId)
