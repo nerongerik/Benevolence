@@ -39,10 +39,23 @@ const editorCopy = {
 };
 
 const emptyWisdom = () => ({ id: createWisdomId(), authorId: '', quote: ['', ''], elaboration: ['', ''], furtherReading: [], category: '' });
+const normalizeQuotes = value => value.replace(/[“”„‟]/g, '"');
 
 function ReadingInput({ language, value, readings, onChange }) {
   const listId = useId();
-  return <><input aria-label={language === 'english' ? 'English further reading' : 'Српски, додатно штиво'} placeholder={language === 'english' ? 'English' : 'Српски'} list={listId} value={value} onChange={event => onChange(event.target.value)} /><datalist id={listId}>{furtherReadingSuggestions(readings, language, value).map(suggestion => <option key={suggestion} value={suggestion} />)}</datalist></>;
+  const pendingSelection = useRef(null);
+  useLayoutEffect(() => {
+    const selection = pendingSelection.current;
+    if (selection && document.activeElement === selection.field) selection.field.setSelectionRange(selection.start, selection.end);
+    pendingSelection.current = null;
+  }, [value]);
+  const update = event => {
+    const field = event.currentTarget;
+    const output = normalizeQuotes(field.value);
+    if (output !== field.value) pendingSelection.current = { field, start: field.selectionStart, end: field.selectionEnd };
+    onChange(output);
+  };
+  return <><input aria-label={language === 'english' ? 'English further reading' : 'Српски, додатно штиво'} placeholder={language === 'english' ? 'English' : 'Српски'} list={listId} value={value} onChange={update} /><datalist id={listId}>{furtherReadingSuggestions(readings, language, value).map(suggestion => <option key={suggestion} value={suggestion} />)}</datalist></>;
 }
 
 export function WisdomEditorWeb({ wisdomId, submission, submissionLanguage, language = 'en', onClose, onChanged }) {
@@ -71,7 +84,7 @@ export function WisdomEditorWeb({ wisdomId, submission, submissionLanguage, lang
   const updatePair = event => {
     const field = event.currentTarget;
     const input = field.value;
-    const normalize = value => value.replace(/[“”„‟]/g, '"').replace(/--/g, '—');
+    const normalize = value => normalizeQuotes(value).replace(/--/g, '—');
     const output = normalize(input);
     if (output !== input) pendingSelection.current = { field, start: normalize(input.slice(0, field.selectionStart)).length, end: normalize(input.slice(0, field.selectionEnd)).length };
     setForm(value => ({ ...value, [pairKey]: value[pairKey].map((item, index) => index === pairIndex ? output : item) }));
