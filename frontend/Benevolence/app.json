@@ -3,7 +3,7 @@
     "name": "Benevolence",
     "slug": "benevolence",
     "scheme": "benevolence",
-    "version": "0.1.12",
+    "version": "0.1.13",
     "orientation": "portrait",
     "platforms": [
       "android",
@@ -60,6 +60,7 @@
         }
       ],
       "expo-sharing",
+      "./plugins/withPortraitRequirement",
       "./plugins/withNotificationIcons",
       [
         "expo-notifications",

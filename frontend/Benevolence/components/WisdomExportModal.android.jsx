@@ -8,7 +8,7 @@ import { text } from '../constants/strings.mjs';
 import { fonts } from '../constants/theme';
 import { createWisdomExportCoordinator, ExportErrorCode } from '../helpers/wisdomExport.mjs';
 
-const EXPORT_SIZE = { width: 1080, height: 1920 };
+const EXPORT_SIZE = { width: 1080, height: 2400 };
 const DESIGN_WIDTH = 360;
 
 export default function WisdomExportModal({ destination, imageUrl, language, onClose, visible, wisdom }) {
@@ -24,7 +24,7 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
     coordinatorRef.current = createWisdomExportCoordinator({
       getImageSize: () => EXPORT_SIZE,
       isSharingAvailable: Sharing.isAvailableAsync,
-      capture: target => captureRef(target, { format: 'png', result: 'tmpfile' }),
+      capture: (target, size) => captureRef(target, { ...size, format: 'png', result: 'tmpfile' }),
       share: (uri, dialogTitle) => Sharing.shareAsync(uri, { dialogTitle, mimeType: 'image/png' }),
       save: uri => Asset.create(uri),
       needsSavePermission: Number(Platform.Version) < 29,
