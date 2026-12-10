@@ -11,10 +11,11 @@ const reading = value => value && (typeof value.english === 'string' || value.en
   (value.english?.trim() || value.serbian?.trim());
 
 export const furtherReadingSuggestions = (items, language, prefix) => {
-  if ([...prefix].length < 2) return [];
+  const normalize = value => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const search = normalize(prefix);
   const seen = new Set();
   return items.map(item => item[language]).filter(value => {
-    if (!value || !value.toLocaleLowerCase().startsWith(prefix.toLocaleLowerCase()) || seen.has(value)) return false;
+    if (!value || !normalize(value).startsWith(search) || seen.has(value)) return false;
     seen.add(value);
     return true;
   });
