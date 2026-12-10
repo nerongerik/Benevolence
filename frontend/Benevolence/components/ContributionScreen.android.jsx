@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { ActivityIndicator, Animated, BackHandler, KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -7,6 +8,7 @@ import { fonts } from '../constants/theme';
 import { useAppState } from '../contexts/AppStateContext';
 import { createLatestRequestGate } from '../helpers/latestRequest.mjs';
 import { createSubmission, searchSubmissionAuthors, SubmissionErrorCode } from '../helpers/submissions.mjs';
+import { backArrowPath } from '../constants/icons';
 
 const copy = {
   [Language.ENGLISH]: {
@@ -90,7 +92,6 @@ export default function ContributionScreen() {
     },
     onPanResponderTerminationRequest: () => true,
   }), [back]);
-
   useEffect(() => {
     Animated.timing(entrance, { duration: 320, toValue: 0, useNativeDriver: true }).start();
     const subscription = BackHandler.addEventListener('hardwareBackPress', back);
@@ -178,7 +179,12 @@ export default function ContributionScreen() {
       <Animated.View {...swipe.panHandlers} style={[styles.screen, { transform: [{ translateX: entrance }] }]}>
         <KeyboardAvoidingView behavior="padding" style={styles.screen}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <Text accessibilityRole="header" style={styles.title}>{text.title}</Text>
+            <View style={styles.titleRow}>
+              <Pressable accessibilityLabel={text.back} accessibilityRole="button" hitSlop={15} onPress={back} style={styles.backButton}>
+                <Canvas pointerEvents="none" style={styles.backIcon}><Group transform={[{ scale: 26 / 1024 }]}><Path color="#fffaf0" path={backArrowPath} /></Group></Canvas>
+              </Pressable>
+              <Text accessibilityRole="header" style={styles.title}>{text.title}</Text>
+            </View>
 
                 <Field label={text.signature} required>
                   <Input accessibilityLabel={text.signature} autoComplete="name" editable={!submitting} focused={focused === 'signature'} maxLength={200} onBlur={() => setFocused(null)} onChangeText={value => { setSigningName(value); setError(null); }} onFocus={() => setFocused('signature')} placeholder={text.signaturePlaceholder} value={signingName} />
@@ -272,7 +278,10 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: '#373027', flex: 1 },
   screen: { flex: 1 },
   content: { alignSelf: 'center', maxWidth: 390, paddingBottom: 24, paddingHorizontal: 25, width: '100%' },
-  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, fontWeight: '400', letterSpacing: -2, lineHeight: 51, marginBottom: 20, marginTop: 25 },
+  titleRow: { alignItems: 'center', flexDirection: 'row', gap: 7.5, marginBottom: 20, marginTop: 25 },
+  backButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 26 },
+  backIcon: { height: 26, width: 26 },
+  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, fontWeight: '400', letterSpacing: -2, lineHeight: 51 },
   field: { gap: 6, marginBottom: 13 },
   label: { color: 'rgba(255,250,240,0.87)', fontFamily: fonts.editorial, fontSize: 10, fontWeight: '600', letterSpacing: 0.25 },
   required: { color: '#e2b878', fontFamily: fonts.editorial },

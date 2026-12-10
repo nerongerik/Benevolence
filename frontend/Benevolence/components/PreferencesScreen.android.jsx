@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { Animated, BackHandler, Image, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -9,6 +10,7 @@ import { Language } from '../constants/languages.mjs';
 import { fonts } from '../constants/theme';
 import { useAppState } from '../contexts/AppStateContext';
 import { notificationPresentation } from '../helpers/notificationSync.mjs';
+import { backArrowPath } from '../constants/icons';
 
 const languageIcon = require('../public/language-step.png');
 const notificationIcon = require('../public/notification-step.png');
@@ -54,7 +56,7 @@ export default function PreferencesScreen() {
   const router = useRouter();
   const {
     language, preferences, notificationState,
-    setLanguage, setReminderMinutes, setWisdomPreference, enableNotifications, disableNotifications,
+    setLanguage, setReminderMinutes, setWisdomPreference, enableNotifications, disableNotifications, reconcileConsumer,
   } = useAppState();
   const [busy, setBusy] = useState(false);
   const notificationOperation = useRef(false);
@@ -74,7 +76,6 @@ export default function PreferencesScreen() {
     },
     onPanResponderTerminationRequest: () => true,
   }), [back]);
-
   useEffect(() => {
     Animated.timing(entrance, { duration: 320, toValue: 0, useNativeDriver: true }).start();
     const subscription = BackHandler.addEventListener('hardwareBackPress', back);
@@ -113,19 +114,36 @@ export default function PreferencesScreen() {
     }
   };
 
+  const retryNotifications = async () => {
+    if (notificationOperation.current) return;
+    notificationOperation.current = true;
+    setBusy(true);
+    try {
+      await reconcileConsumer();
+    } finally {
+      notificationOperation.current = false;
+      setBusy(false);
+    }
+  };
+
   const notification = notificationPresentation(preferences.notificationPreference, notificationState);
   const recoveryLabel = notification.action === 'settings'
     ? t.openSettings
     : notification.action === 'enable' ? t.enable : t.retry;
   const recoverNotifications = () => notification.action === 'settings'
     ? openNotificationSettings()
-    : changeNotifications(true);
+    : notification.action === 'retry' ? retryNotifications() : changeNotifications(true);
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safeArea}>
       <Animated.View {...swipe.panHandlers} style={[styles.screen, { transform: [{ translateX: entrance }] }]}>
         <ScrollView contentContainerStyle={styles.content} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-          <Text accessibilityRole="header" style={styles.title}>{t.title}</Text>
+          <View style={styles.titleRow}>
+            <Pressable accessibilityLabel={language === Language.SERBIAN ? 'Назад на мудрост' : 'Back to wisdom'} accessibilityRole="button" hitSlop={15} onPress={back} style={styles.backButton}>
+              <Canvas pointerEvents="none" style={styles.backIcon}><Group transform={[{ scale: 26 / 1024 }]}><Path color="#fffaf0" path={backArrowPath} /></Group></Canvas>
+            </Pressable>
+            <Text accessibilityRole="header" style={styles.title}>{t.title}</Text>
+          </View>
 
           <PreferenceSection icon={languageIcon} title={t.language}>
             <LanguageToggle language={language} onChange={setLanguage} t={t} />
@@ -220,7 +238,10 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: '#373027', flex: 1 },
   screen: { flex: 1, paddingHorizontal: 25 },
   content: { alignSelf: 'center', maxWidth: 390, paddingBottom: 24, width: '100%' },
-  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, letterSpacing: -2, lineHeight: 51, marginBottom: 20, marginTop: 25 },
+  titleRow: { alignItems: 'center', flexDirection: 'row', gap: 7.5, marginBottom: 20, marginTop: 25 },
+  backButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 26 },
+  backIcon: { height: 26, width: 26 },
+  title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, letterSpacing: -2, lineHeight: 51 },
   section: { borderTopColor: 'rgba(255,250,240,0.14)', borderTopWidth: 1, paddingBottom: 14, paddingTop: 15 },
   sectionHeading: { alignItems: 'center', flexDirection: 'row', gap: 9, marginBottom: 18.5 },
   sectionIcon: { height: 17, tintColor: '#e2b878', width: 17 },

@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   descriptionBox: { minHeight: 145, paddingTop: 17 },
   description: { color: 'rgba(255,250,240,0.9)', fontFamily: fonts.editorial, fontSize: 19, lineHeight: 29, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { height: 1, width: 0 }, textShadowRadius: 4 },
   recommended: { color: '#d8ae70', fontWeight: '700' },
-  strongShadow: { textShadowColor: '#000', textShadowOffset: { height: 2, width: 0 }, textShadowRadius: 6 },
+  strongShadow: { textShadowColor: '#000', textShadowOffset: { height: 2.3, width: 0 }, textShadowRadius: 6.9 },
 });
