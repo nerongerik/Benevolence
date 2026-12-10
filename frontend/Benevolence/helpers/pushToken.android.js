@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { ANDROID_NOTIFICATION_CHANNEL_ID } from '../constants/notifications';
 import { isNotificationChannelEnabled } from './notificationSync.mjs';
 import { classifyNativeTokenError } from './pushTokenDiagnostics.mjs';
+import { withRequestTimeout } from './requestTimeout.mjs';
 
 const ensureChannel = () => Notifications.setNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL_ID, {
     name: 'Wisdom / Мудрост',
@@ -19,10 +20,12 @@ const permissionState = permission => permission?.granted
 export const getNotificationPermission = async () => {
   if (!Device.isDevice) return 'unavailable';
   try {
-    const permission = permissionState(await Notifications.getPermissionsAsync());
-    if (permission !== 'granted') return permission;
-    const channel = await Notifications.getNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL_ID);
-    return isNotificationChannelEnabled(channel) ? 'granted' : 'denied';
+    return await withRequestTimeout(async () => {
+      const permission = permissionState(await Notifications.getPermissionsAsync());
+      if (permission !== 'granted') return permission;
+      const channel = await Notifications.getNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL_ID);
+      return isNotificationChannelEnabled(channel) ? 'granted' : 'denied';
+    }, { timeoutMs: 10000 });
   } catch {
     return 'unavailable';
   }
@@ -31,10 +34,12 @@ export const getNotificationPermission = async () => {
 export const requestNotificationPermission = async () => {
   if (!Device.isDevice) return 'unavailable';
   try {
-    await ensureChannel();
-    const current = await Notifications.getPermissionsAsync();
-    const result = current.granted ? current : await Notifications.requestPermissionsAsync();
-    return result.granted ? 'granted' : 'denied';
+    return await withRequestTimeout(async () => {
+      await ensureChannel();
+      const current = await Notifications.getPermissionsAsync();
+      const result = current.granted ? current : await Notifications.requestPermissionsAsync();
+      return result.granted ? 'granted' : 'denied';
+    }, { timeoutMs: 10000 });
   } catch {
     return 'unavailable';
   }
@@ -43,14 +48,16 @@ export const requestNotificationPermission = async () => {
 export const getNativeFcmToken = async () => {
   if (!Device.isDevice) return { status: 'unavailable', token: null };
   try {
-    await ensureChannel();
-    if (permissionState(await Notifications.getPermissionsAsync()) !== 'granted') {
-      return { status: 'denied', token: null };
-    }
-    const token = await Notifications.getDevicePushTokenAsync();
-    return token?.type === 'android' && typeof token.data === 'string' && token.data.trim()
-      ? { status: 'ready', token: token.data.trim() }
-      : { status: 'failed', token: null };
+    return await withRequestTimeout(async () => {
+      await ensureChannel();
+      if (permissionState(await Notifications.getPermissionsAsync()) !== 'granted') {
+        return { status: 'denied', token: null };
+      }
+      const token = await Notifications.getDevicePushTokenAsync();
+      return token?.type === 'android' && typeof token.data === 'string' && token.data.trim()
+        ? { status: 'ready', token: token.data.trim() }
+        : { status: 'failed', token: null };
+    }, { timeoutMs: 10000 });
   } catch (error) {
     const reason = classifyNativeTokenError(error);
     console.warn(`[notifications] Native token acquisition failed (${reason}).`);

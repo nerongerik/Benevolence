@@ -12,11 +12,13 @@ import { isLongQuote } from '../helpers/wisdomPresentation.mjs';
 
 const EXPORT_SIZE = { width: 1080, height: 2400 };
 
-export default function WisdomExportModal({ destination, imageUrl, language, onClose, visible, wisdom }) {
+export default function WisdomExportModal({ destination, imageUrl, language, onClose, onComplete, visible, wisdom }) {
   const shotRef = useRef(null);
   const closeRef = useRef(onClose);
+  const completeRef = useRef(onComplete);
   const waitingForSettings = useRef(false);
   closeRef.current = onClose;
+  completeRef.current = onComplete;
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [exportState, setExportState] = useState({ session: 0, status: 'idle' });
@@ -37,7 +39,8 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
       release: releaseCapture,
       onState: setExportState,
       onComplete: completedDestination => {
-        if (completedDestination === 'share') closeRef.current();
+        closeRef.current();
+        completeRef.current?.(completedDestination);
       },
     });
   }
@@ -121,7 +124,10 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
                 source={{ uri: imageUrl }}
                 style={StyleSheet.absoluteFill}
               />
-              <Text allowFontScaling={false} style={[styles.brand, { fontSize: 16 * layoutScale, left: 24 * layoutScale, top: 24 * layoutScale }]}>{language === Language.SERBIAN ? 'Добротољубље' : 'Benevolence'}</Text>
+              <View style={[styles.brandRow, { gap: 2 * layoutScale, left: 24 * layoutScale, top: 24 * layoutScale }]}>
+                <Image resizeMode="contain" source={require('../public/android-icon-foreground.png')} style={{ height: 34 * layoutScale, width: 34 * layoutScale }} />
+                <Text allowFontScaling={false} style={[styles.brand, { fontSize: 16 * layoutScale }]}>{language === Language.SERBIAN ? 'Добротољубље' : 'Benevolence'}</Text>
+              </View>
               <View style={[styles.copy, {
                 paddingHorizontal: (spacing.medium + spacing.small) * layoutScale,
                 paddingTop: (insets.top + spacing.medium * 2) * layoutScale,
@@ -147,25 +153,21 @@ export default function WisdomExportModal({ destination, imageUrl, language, onC
             </ViewShot>
           </View>}
 
-          {exportState.status === 'error' || exportState.status === 'success' ? (
+          {exportState.status === 'error' ? (
             <View style={styles.messagePanel}>
-              <Text accessibilityLiveRegion={exportState.status === 'error' ? 'assertive' : 'polite'} style={styles.message}>
-                {text(language, exportState.status === 'success' ? 'exportSaved' : errorMessage)}
+              <Text accessibilityLiveRegion="assertive" style={styles.message}>
+                {text(language, errorMessage)}
               </Text>
-              <Pressable accessibilityRole="button" onPress={exportState.status === 'success'
-                ? close
-                : exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
+              <Pressable accessibilityRole="button" onPress={exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
                   ? openGallerySettings
                   : () => coordinatorRef.current.retry()} style={styles.primaryAction}>
-                <Text style={styles.primaryActionText}>{text(language, exportState.status === 'success'
-                  ? 'exportDone'
-                  : exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
+                <Text style={styles.primaryActionText}>{text(language, exportState.error === ExportErrorCode.SAVE_PERMISSION_PERMANENT
                     ? 'exportSettings'
                     : 'exportRetry')}</Text>
               </Pressable>
-              {exportState.status === 'error' && <Pressable accessibilityRole="button" onPress={close} style={styles.cancelAction}>
+              <Pressable accessibilityRole="button" onPress={close} style={styles.cancelAction}>
                 <Text style={styles.cancelText}>{text(language, 'exportCancel')}</Text>
-              </Pressable>}
+              </Pressable>
             </View>
           ) : null}
         </SafeAreaView>
@@ -185,7 +187,8 @@ const styles = StyleSheet.create({
   modalSafeArea: { alignItems: 'center', flex: 1, justifyContent: 'center', width: '100%' },
   compositionViewport: { alignItems: 'center', justifyContent: 'center' },
   composition: { overflow: 'hidden' },
-  brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial, opacity: 0.8, position: 'absolute', zIndex: 1 },
+  brandRow: { alignItems: 'center', flexDirection: 'row', position: 'absolute', zIndex: 1 },
+  brand: { ...shadow, color: '#fff', fontFamily: fonts.editorial },
   copy: { alignItems: 'center', flex: 1, justifyContent: 'center', zIndex: 1 },
   messagePanel: { alignItems: 'center', backgroundColor: '#373027', borderColor: 'rgba(255,250,240,0.2)', borderRadius: 3, borderWidth: 1, gap: 14, marginHorizontal: 25, maxWidth: 390, padding: 24, width: '86%' },
   message: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 16, lineHeight: 24, textAlign: 'center' },

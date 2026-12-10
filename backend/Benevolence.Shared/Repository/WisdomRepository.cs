@@ -205,11 +205,6 @@ public sealed class WisdomRepository(BenevolenceContext context) : IWisdomReposi
             {
                 return new ForceSelectionResult(WisdomMutationStatus.NotFound);
             }
-            if (selectedWisdom.Category != WisdomValues.UniversalCategory)
-                return new ForceSelectionResult(
-                    WisdomMutationStatus.Conflict,
-                    Error: "Only a universal wisdom can be forced into all three daily selections.");
-
             var todayRows = await context.Today
                 .FromSqlRaw("SELECT * FROM \"Today\" FOR UPDATE")
                 .ToListAsync(cancellationToken);
@@ -229,32 +224,20 @@ public sealed class WisdomRepository(BenevolenceContext context) : IWisdomReposi
                 return new ForceSelectionResult(WisdomMutationStatus.RecentConfirmationRequired);
             }
 
-            var religiousTarget = religious.SingleOrDefault(row => row.WisdomId == wisdomId);
-            if (religiousTarget is null)
-            {
-                religiousTarget = new ReligiousRecent { WisdomId = wisdomId, Date = nowUtc };
-                context.ReligiousRecents.Add(religiousTarget);
-                religious.Add(religiousTarget);
-            }
-            else religiousTarget.Date = nowUtc;
+            context.ReligiousRecents.RemoveRange(religious.Where(row => row.WisdomId == wisdomId));
+            context.UniversalRecents.RemoveRange(universal.Where(row => row.WisdomId == wisdomId));
+            context.EverydayRecents.RemoveRange(everyday.Where(row => row.WisdomId == wisdomId));
+            religious.RemoveAll(row => row.WisdomId == wisdomId);
+            universal.RemoveAll(row => row.WisdomId == wisdomId);
+            everyday.RemoveAll(row => row.WisdomId == wisdomId);
+            await context.SaveChangesAsync(cancellationToken);
 
-            var universalTarget = universal.SingleOrDefault(row => row.WisdomId == wisdomId);
-            if (universalTarget is null)
-            {
-                universalTarget = new UniversalRecent { WisdomId = wisdomId, Date = nowUtc };
-                context.UniversalRecents.Add(universalTarget);
-                universal.Add(universalTarget);
-            }
-            else universalTarget.Date = nowUtc;
-
-            var everydayTarget = everyday.SingleOrDefault(row => row.WisdomId == wisdomId);
-            if (everydayTarget is null)
-            {
-                everydayTarget = new EverydayRecent { WisdomId = wisdomId, Date = nowUtc };
-                context.EverydayRecents.Add(everydayTarget);
-                everyday.Add(everydayTarget);
-            }
-            else everydayTarget.Date = nowUtc;
+            var religiousTarget = new ReligiousRecent { WisdomId = wisdomId, Date = nowUtc };
+            var universalTarget = new UniversalRecent { WisdomId = wisdomId, Date = nowUtc };
+            var everydayTarget = new EverydayRecent { WisdomId = wisdomId, Date = nowUtc };
+            context.ReligiousRecents.Add(religiousTarget); religious.Add(religiousTarget);
+            context.UniversalRecents.Add(universalTarget); universal.Add(universalTarget);
+            context.EverydayRecents.Add(everydayTarget); everyday.Add(everydayTarget);
 
             var religiousToday = todayRows.SingleOrDefault(row => row.Type == WisdomValues.ReligiousCategory);
             if (religiousToday is not null && religiousToday.WisdomId != wisdomId)
