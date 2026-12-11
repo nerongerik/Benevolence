@@ -476,7 +476,7 @@ export default function WisdomScreen() {
       copyShake.setValue(0);
       Animated.sequence(Array.from({ length: 10 }, (_, index) => Animated.timing(copyShake, {
         toValue: index === 9 ? 0 : index % 2 ? -3 : 3,
-        duration: 100,
+        duration: 50,
         useNativeDriver: true,
       }))).start();
       showFeedback(text(language, 'copiedToast'));

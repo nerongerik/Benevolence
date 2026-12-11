@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 25 },
   content: { alignSelf: 'center', maxWidth: 390, paddingBottom: 24, width: '100%' },
   titleRow: { alignItems: 'center', flexDirection: 'row', gap: 7.5, marginBottom: 20, marginTop: 25 },
-  backButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 26 },
+  backButton: { alignItems: 'center', height: 44, justifyContent: 'center', transform: [{ translateY: 5 }], width: 26 },
   backIcon: { height: 26, width: 26 },
   title: { color: '#fffaf0', fontFamily: fonts.editorial, fontSize: 34, letterSpacing: -2, lineHeight: 51 },
   section: { borderTopColor: 'rgba(255,250,240,0.14)', borderTopWidth: 1, paddingBottom: 14, paddingTop: 15 },
