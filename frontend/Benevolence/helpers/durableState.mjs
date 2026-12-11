@@ -198,7 +198,8 @@ export const createMutationVersionWriter = (storage, key, initialValue = 0) => {
   let queue = Promise.resolve();
   return () => {
     const write = async () => {
-      const next = current + 1;
+      //a restored app backup can retain the installation ID but an older mutation counter.
+      const next = Math.max(current + 1, Date.now());
       if (!Number.isSafeInteger(next)) return null;
       try {
         await storage.setItem(key, String(next));
