@@ -471,7 +471,7 @@ export default function WisdomScreen() {
     try {
       const copied = await Clipboard.setStringAsync(`"${wisdom.quote[language]}"\n— ${wisdom.authorName[language]}`);
       if (!copied) throw new Error('Clipboard copy failed');
-      Vibration.vibrate(300);
+      Vibration.vibrate(100);
       copyShake.stopAnimation();
       copyShake.setValue(0);
       Animated.sequence(Array.from({ length: 10 }, (_, index) => Animated.timing(copyShake, {
