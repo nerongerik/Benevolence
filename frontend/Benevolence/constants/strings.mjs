@@ -80,7 +80,7 @@ export const strings = {
     nextWisdom: 'Нова мудрост за',
     wisdomDetails: 'Детаљи мудрости',
     editorialNote: 'Уредничка примедба',
-    submittedBy: 'Допринео/ла',
+    submittedBy: 'Допринео',
     shareWisdom: 'Подели',
     saveWisdom: 'Сачувај',
     exportImageError: 'Слика аутора није учитана. Покушај поново.',

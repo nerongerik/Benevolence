@@ -83,7 +83,13 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
             <View style={[styles.section, styles.countdownSection]}><Text style={[styles.body, styles.countdown]}>{text(language, 'nextWisdom')} {countdownClock}</Text><View style={styles.divider} /></View>
             {elaboration && <View style={styles.section}><Text style={styles.sectionHeading}>{text(language, 'editorialNote')}</Text><Text style={styles.body}>{elaboration}</Text><View style={styles.divider} /></View>}
             {reading.length > 0 && <View style={styles.section}><Text style={styles.sectionHeading}>{text(language, 'furtherReading')}</Text>{reading.map((item, index) => <View key={`${index}:${item}`} style={styles.readingRow}><Text style={styles.readingNumber}>{index + 1}.</Text>{isHttpUrl(item) ? <Link href={item} style={styles.readingLink}>{item}</Link> : <Text style={styles.readingText}>{item}</Text>}</View>)}<View style={styles.divider} /></View>}
-            {wisdom.contributor && <View style={styles.section}><Text style={styles.signature}>{text(language, 'submittedBy')} {wisdom.contributor.signingName}</Text><View style={styles.divider} /></View>}
+            {wisdom.contributor && <View style={styles.section}>
+              <View accessible accessibilityLabel={`${text(language, 'submittedBy')} ${wisdom.contributor.signingName}`} style={styles.signatureRow}>
+                <Text style={styles.signature}>{text(language, 'submittedBy')}</Text>
+                <View style={styles.signatureBadge}><Text style={styles.signatureName}>{wisdom.contributor.signingName}</Text></View>
+              </View>
+              <View style={styles.divider} />
+            </View>}
             <View style={[styles.section, styles.actionSection]}>
               <Pressable accessibilityRole="button" onPress={() => close(onShare)} ref={shareRef} style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}>
                 <View accessible={false} style={styles.shareIcon}>
@@ -129,7 +135,10 @@ const styles = StyleSheet.create({
   readingNumber: { color: '#e2b878', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, width: 16 },
   readingText: { color: 'rgba(255,250,240,0.68)', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
   readingLink: { color: '#e7c48e', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, textDecorationLine: 'underline' },
+  signatureRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   signature: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 13, fontStyle: 'italic', lineHeight: 22 },
+  signatureBadge: { backgroundColor: 'rgba(216,174,112,0.14)', borderColor: 'rgba(216,174,112,0.35)', borderRadius: 6, borderWidth: 1, maxWidth: '100%', paddingHorizontal: 7, paddingVertical: 2 },
+  signatureName: { color: '#e7c48e', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
   actionSection: { alignItems: 'center', borderBottomWidth: 0, flexDirection: 'row', gap: 10, justifyContent: 'center' },
   action: { alignItems: 'center', backgroundColor: '#d8ae70', borderColor: '#d8ae70', borderRadius: 3, borderWidth: 1, flexDirection: 'row', gap: 9, minHeight: 48, paddingHorizontal: 20 },
   actionPressed: { backgroundColor: '#c49a5f', borderColor: '#c49a5f' },
