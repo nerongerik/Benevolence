@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   readingText: { color: 'rgba(255,250,240,0.68)', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
   readingLink: { color: '#e7c48e', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, textDecorationLine: 'underline' },
   signatureRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  signature: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 13, fontStyle: 'italic', lineHeight: 22 },
+  signature: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 22 },
   signatureBadge: { backgroundColor: 'rgba(216,174,112,0.14)', borderColor: 'rgba(216,174,112,0.35)', borderRadius: 6, borderWidth: 1, maxWidth: '100%', paddingHorizontal: 7, paddingVertical: 2 },
   signatureName: { color: '#e7c48e', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
   actionSection: { alignItems: 'center', borderBottomWidth: 0, flexDirection: 'row', gap: 10, justifyContent: 'center' },
