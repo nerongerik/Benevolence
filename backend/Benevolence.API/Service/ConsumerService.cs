@@ -9,18 +9,21 @@ public enum ConsumerOperationStatus
 {
     Succeeded,
     Invalid,
+    Stale,
     TokenConflict,
 }
 
 public sealed record ConsumerOperationResult(
     ConsumerOperationStatus Status,
     ConsumerStateResponse? Value = null,
-    string? Error = null);
+    string? Error = null,
+    long CurrentVersion = 0);
 
 public sealed record ConsumerWisdomPreferenceOperationResult(
     ConsumerOperationStatus Status,
     ConsumerWisdomPreferenceResponse? Value = null,
-    string? Error = null);
+    string? Error = null,
+    long CurrentVersion = 0);
 
 public interface IConsumerService
 {
@@ -52,15 +55,20 @@ public sealed class ConsumerService(IConsumerRepository repository, TimeProvider
             MutationVersion = request.MutationVersion,
             FcmToken = token,
             Language = request.Language,
+            WisdomPreference = request.WisdomPreference ?? WisdomValues.UniversalCategory,
             ReminderMinutes = request.ReminderMinutes,
             TimeZoneId = timeZoneId!,
             IsActive = request.IsActive,
             LastSeenAtUtc = timeProvider.GetUtcNow().UtcDateTime,
         };
-        var status = await repository.SaveAsync(consumer, cancellationToken);
-        return status == ConsumerMutationStatus.TokenConflict
-            ? new(ConsumerOperationStatus.TokenConflict, Error: "The notification token is already registered to another installation.")
-            : new(ConsumerOperationStatus.Succeeded, new ConsumerStateResponse(consumer.IsActive));
+        var result = await repository.SaveAsync(consumer, request.WisdomPreference is not null, cancellationToken);
+        return result.Status switch
+        {
+            ConsumerMutationStatus.Succeeded => new(ConsumerOperationStatus.Succeeded,
+                new ConsumerStateResponse(consumer.IsActive, result.MutationVersion)),
+            ConsumerMutationStatus.Stale => new(ConsumerOperationStatus.Stale, CurrentVersion: result.MutationVersion),
+            _ => new(ConsumerOperationStatus.TokenConflict, Error: "The notification token is already registered to another installation."),
+        };
     }
 
     public async Task<ConsumerWisdomPreferenceOperationResult> SaveWisdomPreferenceAsync(
@@ -76,13 +84,15 @@ public sealed class ConsumerService(IConsumerRepository repository, TimeProvider
             return new(ConsumerOperationStatus.Invalid, Error: "Preference must be religious, everyday, or universal.");
         }
 
-        await repository.SaveWisdomPreferenceAsync(
+        var result = await repository.SaveWisdomPreferenceAsync(
             request.InstallationId,
             request.MutationVersion,
             request.Preference,
             timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
-        return new(ConsumerOperationStatus.Succeeded, new ConsumerWisdomPreferenceResponse(request.Preference));
+        return result.Status == ConsumerMutationStatus.Stale
+            ? new(ConsumerOperationStatus.Stale, CurrentVersion: result.MutationVersion)
+            : new(ConsumerOperationStatus.Succeeded, new ConsumerWisdomPreferenceResponse(request.Preference, result.MutationVersion));
     }
 
     public async Task<ConsumerOperationResult> OptOutAsync(OptOutConsumerRequest request, CancellationToken cancellationToken)
@@ -91,9 +101,11 @@ public sealed class ConsumerService(IConsumerRepository repository, TimeProvider
         {
             return new(ConsumerOperationStatus.Invalid, Error: "Installation ID and a positive mutation version are required.");
         }
-        await repository.OptOutAsync(
+        var result = await repository.OptOutAsync(
             request.InstallationId, request.MutationVersion, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        return new(ConsumerOperationStatus.Succeeded, new ConsumerStateResponse(false));
+        return result.Status == ConsumerMutationStatus.Stale
+            ? new(ConsumerOperationStatus.Stale, CurrentVersion: result.MutationVersion)
+            : new(ConsumerOperationStatus.Succeeded, new ConsumerStateResponse(false, result.MutationVersion));
     }
 
     private static string? Validate(SaveConsumerRequest request, out string? token, out string? timeZoneId)
@@ -102,6 +114,8 @@ public sealed class ConsumerService(IConsumerRepository repository, TimeProvider
         timeZoneId = request.TimeZoneId?.Trim();
         if (request.InstallationId == Guid.Empty) return "Installation ID must be a nonempty UUID.";
         if (request.MutationVersion < 1) return "Mutation version must be positive.";
+        if (request.WisdomPreference is not null && !WisdomValues.Categories.Contains(request.WisdomPreference))
+            return "Wisdom preference must be religious, everyday, or universal.";
         if (!Enum.IsDefined(request.Language)) return "Language must be English or Serbian Cyrillic.";
         if (request.ReminderMinutes is < 0 or > 1410 || request.ReminderMinutes % 30 != 0)
         {

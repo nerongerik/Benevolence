@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
-import { Animated, BackHandler, Image, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Image, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import WisdomPreferencePicker from './WisdomPreferencePicker.android';
 import { Language } from '../constants/languages.mjs';
 import { fonts } from '../constants/theme';
 import { useAppState } from '../contexts/AppStateContext';
-import { notificationPresentation } from '../helpers/notificationSync.mjs';
+import { NotificationPreference } from '../helpers/durableState.mjs';
 import { backArrowPath } from '../constants/icons';
 
 const languageIcon = require('../public/language-step.png');
@@ -20,16 +20,14 @@ const copy = {
   [Language.ENGLISH]: {
     title: 'Preferences',
     language: 'Language', english: 'English', serbian: 'Serbian', wisdomPreference: 'Your Benevolence',
-    notifications: 'Notifications', enable: 'Turn on', disable: 'Turn off', reminder: 'Reminder time', retry: 'Try again',
-    openSettings: 'Enable in Android settings',
+    notifications: 'Notifications', enable: 'Turn on', disable: 'Turn off', reminder: 'Reminder time',
     standard: "Daylight Saving Time is a symptom of our fallen world, and Benevolence doesn't consent to its depravity.",
     trouble: 'Having trouble? ', contact: 'Contact us.', developer: 'Benevolence - developed by ',
   },
   [Language.SERBIAN]: {
     title: 'Поставке',
     language: 'Језик', english: 'Енглески', serbian: 'Српски', wisdomPreference: 'Твоје Добротољубље',
-    notifications: 'Обавештења', enable: 'Укључи', disable: 'Искључи', reminder: 'Време подсетника', retry: 'Покушај поново',
-    openSettings: 'Укључи у Андроид поставкама',
+    notifications: 'Обавештења', enable: 'Укључи', disable: 'Искључи', reminder: 'Време подсетника',
     standard: 'Летње рачунање времена је гомила јевтарија, а Добротољубље на саборе незнабожачке не излази.',
     trouble: 'Нешто не ваља? ', contact: 'Контактирај нас.', developer: 'Добротољубље - рукотворио ',
   },
@@ -55,15 +53,14 @@ const openNotificationSettings = async () => {
 export default function PreferencesScreen() {
   const router = useRouter();
   const {
-    language, preferences, notificationState,
-    setLanguage, setReminderMinutes, setWisdomPreference, enableNotifications, disableNotifications, reconcileConsumer,
+    language, preferences,
+    setLanguage, setReminderMinutes, setWisdomPreference, enableNotifications, disableNotifications,
   } = useAppState();
   const [busy, setBusy] = useState(false);
   const notificationOperation = useRef(false);
+  const awaitingSettingsPermission = useRef(false);
   const [reminderDraft, setReminderDraft] = useState(preferences.reminderMinutes);
   const entrance = useRef(new Animated.Value(12)).current;
-  const pendingReminder = useRef(null);
-  const reminderTimer = useRef(null);
   const t = copy[language];
   const back = useCallback(() => {
     router.replace('/wisdom');
@@ -83,22 +80,21 @@ export default function PreferencesScreen() {
   }, [back, entrance]);
 
   useEffect(() => {
-    if (pendingReminder.current === null) setReminderDraft(preferences.reminderMinutes);
-  }, [preferences.reminderMinutes]);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active' || !awaitingSettingsPermission.current) return;
+      awaitingSettingsPermission.current = false;
+      void enableNotifications();
+    });
+    return () => subscription.remove();
+  }, [enableNotifications]);
 
-  useEffect(() => () => {
-    clearTimeout(reminderTimer.current);
-    if (pendingReminder.current !== null) setReminderMinutes(pendingReminder.current);
-  }, [setReminderMinutes]);
+  useEffect(() => {
+    setReminderDraft(preferences.reminderMinutes);
+  }, [preferences.reminderMinutes]);
 
   const changeReminder = useCallback(value => {
     setReminderDraft(value);
-    pendingReminder.current = value;
-    clearTimeout(reminderTimer.current);
-    reminderTimer.current = setTimeout(() => {
-      pendingReminder.current = null;
-      setReminderMinutes(value);
-    }, 500);
+    setReminderMinutes(value);
   }, [setReminderMinutes]);
 
   const changeNotifications = async enabled => {
@@ -106,7 +102,13 @@ export default function PreferencesScreen() {
     notificationOperation.current = true;
     setBusy(true);
     try {
-      if (enabled) await enableNotifications();
+      if (enabled) {
+        const result = await enableNotifications();
+        if (result.settingsRequired) {
+          awaitingSettingsPermission.current = true;
+          await openNotificationSettings();
+        }
+      }
       else await disableNotifications();
     } finally {
       notificationOperation.current = false;
@@ -114,25 +116,7 @@ export default function PreferencesScreen() {
     }
   };
 
-  const retryNotifications = async () => {
-    if (notificationOperation.current) return;
-    notificationOperation.current = true;
-    setBusy(true);
-    try {
-      await reconcileConsumer();
-    } finally {
-      notificationOperation.current = false;
-      setBusy(false);
-    }
-  };
-
-  const notification = notificationPresentation(preferences.notificationPreference, notificationState);
-  const recoveryLabel = notification.action === 'settings'
-    ? t.openSettings
-    : notification.action === 'enable' ? t.enable : t.retry;
-  const recoverNotifications = () => notification.action === 'settings'
-    ? openNotificationSettings()
-    : notification.action === 'retry' ? retryNotifications() : changeNotifications(true);
+  const notificationsEnabled = preferences.notificationPreference === NotificationPreference.ENABLED;
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safeArea}>
@@ -154,13 +138,13 @@ export default function PreferencesScreen() {
           </PreferenceSection>
 
           <PreferenceSection icon={notificationIcon} title={t.notifications}>
-            {notification.showReminder && (
+            {notificationsEnabled && (
               <ReminderPicker language={language} label={t.reminder} selected={reminderDraft} onChange={changeReminder} />
             )}
-            {notification.action && (
-              <ActionButton disabled={busy} label={recoveryLabel} onPress={recoverNotifications} uppercase={notification.action === 'enable'} />
+            {!notificationsEnabled && (
+              <ActionButton disabled={busy} label={t.enable} onPress={() => changeNotifications(true)} uppercase />
             )}
-            {notification.showReminder && (
+            {notificationsEnabled && (
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => changeNotifications(false)} style={styles.turnOff}>
                 <Text style={styles.turnOffText}>{t.disable}</Text>
               </Pressable>

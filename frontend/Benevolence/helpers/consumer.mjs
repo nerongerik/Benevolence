@@ -29,30 +29,22 @@ export const getDeviceTimeZone = () => {
   }
 };
 
-export const planConsumerSync = ({ notificationPreference, permission, tokenStatus }) => {
-  if (notificationPreference === 'disabled') return { kind: 'optOut', status: 'opted-out' };
-  if (notificationPreference !== 'enabled') return { kind: 'inactive', status: 'inactive' };
-  if (permission === 'unavailable' || permission === 'unknown') return { kind: 'none', status: 'permission-unavailable' };
-  if (permission !== 'granted') return { kind: 'inactive', status: 'permission-denied' };
-  if (!tokenStatus) return { kind: 'acquire-token', status: 'syncing' };
-  return tokenStatus === 'ready'
-    ? { kind: 'active', status: 'active' }
-    : { kind: 'none', status: 'token-failed' };
-};
-
 export const ConsumerApiErrorCode = Object.freeze({
   CONFIGURATION: 'configuration',
   NETWORK: 'network',
   CONFLICT: 'conflict',
+  STALE: 'stale',
+  THROTTLED: 'throttled',
   SERVER: 'server',
   INVALID: 'invalid',
 });
 
 export class ConsumerApiError extends Error {
-  constructor(code) {
+  constructor(code, currentVersion = 0) {
     super(code);
     this.name = 'ConsumerApiError';
     this.code = code;
+    this.currentVersion = currentVersion;
   }
 }
 
@@ -66,13 +58,20 @@ const request = async (path, options, fetchImpl, origin, parseResponse) => {
     if (error?.name === 'AbortError') throw error;
     throw new ConsumerApiError(ConsumerApiErrorCode.NETWORK);
   }
-  if (response.status === 409) throw new ConsumerApiError(ConsumerApiErrorCode.CONFLICT);
+  if (response.status === 409) {
+    const body = await response.json().catch(() => null);
+    const version = body?.currentVersion;
+    throw Number.isSafeInteger(version) && version >= 0
+      ? new ConsumerApiError(ConsumerApiErrorCode.STALE, version)
+      : new ConsumerApiError(ConsumerApiErrorCode.CONFLICT);
+  }
+  if (response.status === 429) throw new ConsumerApiError(ConsumerApiErrorCode.THROTTLED);
   if (!response.ok) throw new ConsumerApiError(response.status === 400 ? ConsumerApiErrorCode.INVALID : ConsumerApiErrorCode.SERVER);
   try {
     const payload = await response.json();
     return parseResponse(payload);
   } catch {
-    throw new ConsumerApiError(ConsumerApiErrorCode.INVALID);
+    throw new ConsumerApiError(ConsumerApiErrorCode.SERVER);
   }
 };
 
@@ -83,7 +82,7 @@ export const saveConsumer = async (consumer, { signal, fetchImpl = fetch, origin
     body: JSON.stringify(consumer),
     signal,
   }, fetchImpl, origin, payload => {
-    if (typeof payload?.isActive !== 'boolean') throw new Error();
+    if (payload?.isActive !== consumer.isActive || payload?.mutationVersion !== consumer.mutationVersion) throw new Error();
     return payload;
   });
 
@@ -94,7 +93,7 @@ export const optOutConsumer = async (consumer, { signal, fetchImpl = fetch, orig
     body: JSON.stringify({ installationId: consumer.installationId, mutationVersion: consumer.mutationVersion }),
     signal,
   }, fetchImpl, origin, payload => {
-    if (typeof payload?.isActive !== 'boolean') throw new Error();
+    if (payload?.isActive !== false || payload?.mutationVersion !== consumer.mutationVersion) throw new Error();
     return payload;
   });
 
@@ -105,7 +104,7 @@ export const saveWisdomPreference = async (consumer, { signal, fetchImpl = fetch
     body: JSON.stringify(consumer),
     signal,
   }, fetchImpl, origin, payload => {
-    if (!Object.values(WisdomPreference).includes(payload?.preference)) throw new Error();
+    if (!Object.values(WisdomPreference).includes(payload?.preference) || payload?.mutationVersion !== consumer.mutationVersion) throw new Error();
     return payload;
   });
 
@@ -165,6 +164,7 @@ export const createConsumerMutationCoordinator = ({
     submit,
     invalidate: () => {
       generation += 1;
+      currentAbort?.abort();
     },
     stop: () => {
       stopped = true;

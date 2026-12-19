@@ -1,166 +1,165 @@
-import { ConsumerApiErrorCode, planConsumerSync } from './consumer.mjs';
+import { ConsumerApiErrorCode } from './consumer.mjs';
 import { NotificationPreference } from './durableState.mjs';
 
-const syncFailure = error => Object.values(ConsumerApiErrorCode).includes(error?.code) ? error.code : 'network';
+const REFRESH_MS = 30 * 60 * 1000;
+const MAX_RETRY_MS = 5 * 60 * 1000;
 
 export const createNotificationReconciler = ({
   getInstallation,
   getPreferences,
-  isStorageReady,
+  ensureStorageReady,
   getPermission,
+  isPhysicalDevice = () => true,
   getToken,
   getTimeZone,
   submit,
-  onState,
+  disableForPermission,
 }) => {
-  let generation = 0;
+  let foreground = false;
   let stopped = false;
-  let handledEventToken = null;
-  const current = ticket => !stopped && ticket === generation;
+  let running = false;
+  let pending = false;
+  let revision = 0;
+  let failures = 0;
+  let minimumVersion = 0;
+  let staleResponses = 0;
+  let rejectedSnapshot = null;
+  let timer = null;
 
-  const reconcile = async ({ nativeToken } = {}) => {
-    const ticket = ++generation;
+  const schedule = delay => {
+    clearTimeout(timer);
+    if (foreground && !stopped) timer = setTimeout(wake, delay);
+  };
+
+  const reconcile = async ticket => {
+    if (!await ensureStorageReady()) return 'retry';
+    if (ticket !== revision) return 'superseded';
     const installation = getInstallation();
     const preferences = getPreferences();
-    if (!installation.persisted || !installation.id || !isStorageReady()) {
-      const next = { permission: 'unknown', status: 'identity-unavailable', error: 'storage' };
-      if (current(ticket)) onState(next);
-      return next;
-    }
+    if (!installation.persisted || !installation.id) return 'retry';
 
     if (preferences.notificationPreference === NotificationPreference.DISABLED) {
-      onState({ permission: 'unknown', status: 'syncing', error: null });
-      const result = await submit({ kind: 'optOut', consumer: { installationId: installation.id } });
-      if (!current(ticket) || result.status === 'stale') return { status: 'stale' };
-      const next = result.status === 'succeeded'
-        ? { permission: 'unknown', status: 'opted-out', error: null }
-        : { permission: 'unknown', status: 'opt-out-pending', error: syncFailure(result.error) };
-      onState(next);
-      return next;
+      const consumer = {
+        installationId: installation.id,
+        fcmToken: null,
+        language: preferences.language,
+        wisdomPreference: preferences.wisdomPreference,
+        reminderMinutes: preferences.reminderMinutes,
+        timeZoneId: 'Etc/UTC',
+        isActive: false,
+      };
+      const snapshot = JSON.stringify(consumer);
+      if (snapshot === rejectedSnapshot) return 'permanent';
+      const result = await submit({ kind: 'save', consumer }, minimumVersion);
+      if (ticket !== revision) return 'superseded';
+      return classify(result, snapshot);
     }
 
     const permission = await getPermission();
-    if (!current(ticket)) return { status: 'stale' };
-    const permissionPlan = planConsumerSync({
-      notificationPreference: preferences.notificationPreference,
-      permission,
-    });
-    if (permissionPlan.kind === 'none') {
-      const next = { permission, status: permissionPlan.status, error: 'permission-unavailable' };
-      onState(next);
-      return next;
+    if (ticket !== revision) return 'superseded';
+    if (!isPhysicalDevice()) {
+      await disableForPermission();
+      return 'superseded';
     }
+    if (permission === 'prompt' || permission === 'denied') {
+      await disableForPermission();
+      return 'superseded';
+    }
+    if (permission !== 'granted') return 'retry';
 
     const timeZoneId = getTimeZone();
-    if (!timeZoneId) {
-      const next = { permission, status: 'sync-failed', error: 'timezone' };
-      onState(next);
-      return next;
-    }
-    if (permissionPlan.kind === 'inactive') {
-      const result = await submit({
-        kind: 'save',
-        consumer: {
-          installationId: installation.id,
-          fcmToken: null,
-          language: preferences.language,
-          reminderMinutes: preferences.reminderMinutes,
-          timeZoneId,
-          isActive: false,
-        },
-      });
-      if (!current(ticket) || result.status === 'stale') return { status: 'stale' };
-      const next = result.status === 'succeeded'
-        ? { permission, status: permissionPlan.status, error: null }
-        : { permission, status: 'sync-failed', error: syncFailure(result.error) };
-      onState(next);
-      return next;
-    }
+    if (!timeZoneId) return 'retry';
+    const token = await getToken();
+    if (ticket !== revision) return 'superseded';
+    if (token.status !== 'ready') return 'retry';
 
-    const tokenResult = nativeToken
-      ? { status: 'ready', token: nativeToken }
-      : await getToken();
-    if (!current(ticket)) return { status: 'stale' };
-    const tokenPlan = planConsumerSync({
-      notificationPreference: preferences.notificationPreference,
-      permission,
-      tokenStatus: tokenResult.status,
-    });
-    if (tokenPlan.kind !== 'active') {
-      const next = { permission, status: tokenPlan.status, error: tokenResult.reason ?? tokenResult.status };
-      onState(next);
-      return next;
-    }
-
-    onState({ permission, status: 'syncing', error: null });
-    const result = await submit({
-      kind: 'save',
-      consumer: {
+    const consumer = {
         installationId: installation.id,
-        fcmToken: tokenResult.token,
+        fcmToken: token.token,
         language: preferences.language,
+        wisdomPreference: preferences.wisdomPreference,
         reminderMinutes: preferences.reminderMinutes,
         timeZoneId,
         isActive: true,
-      },
-    });
-    if (!current(ticket) || result.status === 'stale') return { status: 'stale' };
-    const next = result.status === 'succeeded'
-      ? { permission, status: 'active', error: null }
-      : { permission, status: 'sync-failed', error: syncFailure(result.error) };
-    onState(next);
-    return next;
+    };
+    const snapshot = JSON.stringify(consumer);
+    if (snapshot === rejectedSnapshot) return 'permanent';
+    const result = await submit({ kind: 'save', consumer }, minimumVersion);
+    if (ticket !== revision) return 'superseded';
+    return classify(result, snapshot);
   };
 
-  const handleToken = async token => {
-    if (stopped || getPreferences().notificationPreference !== NotificationPreference.ENABLED) {
-      return { status: 'ignored' };
+  const classify = (result, snapshot) => {
+    if (result.status === 'succeeded') {
+      rejectedSnapshot = null;
+      staleResponses = 0;
+      return 'success';
     }
-    if (token === handledEventToken) return { status: 'ignored' };
-    handledEventToken = token;
-    const result = await reconcile({ nativeToken: token });
-    if (result.status !== 'active' && handledEventToken === token) handledEventToken = null;
-    return result;
+    if (result.status === 'stale') return 'retry';
+    if (result.error?.code === ConsumerApiErrorCode.STALE) {
+      if (result.error.currentVersion >= Number.MAX_SAFE_INTEGER - 1) return 'permanent';
+      minimumVersion = Math.max(minimumVersion, result.error.currentVersion);
+      staleResponses += 1;
+      return staleResponses <= 3 ? 'retry-now' : 'retry';
+    }
+    if (result.error?.code === ConsumerApiErrorCode.INVALID) rejectedSnapshot = snapshot;
+    if (result.error?.code === ConsumerApiErrorCode.INVALID ||
+        result.error?.code === ConsumerApiErrorCode.CONFIGURATION) return 'permanent';
+    return 'retry';
+  };
+
+  const drain = async () => {
+    if (running || !foreground || stopped) return;
+    running = true;
+    try {
+      while (pending && foreground && !stopped) {
+        pending = false;
+        const ticket = revision;
+        const outcome = await reconcile(ticket);
+        if (pending || ticket !== revision) continue;
+        if (outcome === 'superseded') continue;
+        if (outcome === 'retry-now') {
+          pending = true;
+          continue;
+        }
+        if (outcome === 'success') {
+          failures = 0;
+          schedule(REFRESH_MS);
+        } else if (outcome === 'permanent') {
+          // A new local change or app resume can still supply valid data.
+          failures = 0;
+        } else {
+          failures += 1;
+          const backoff = Math.min(MAX_RETRY_MS, 2000 * 2 ** Math.min(failures - 1, 8));
+          schedule(backoff * (0.75 + Math.random() * 0.5));
+        }
+      }
+    } finally {
+      running = false;
+    }
+  };
+
+  const wake = () => {
+    if (stopped) return;
+    revision += 1;
+    pending = true;
+    clearTimeout(timer);
+    if (foreground) void drain();
   };
 
   return {
-    reconcile,
-    handleToken,
-    invalidate: () => { generation += 1; },
+    wake,
+    handleToken: wake,
+    setForeground: value => {
+      foreground = value;
+      if (value) wake();
+      else clearTimeout(timer);
+    },
     stop: () => {
       stopped = true;
-      generation += 1;
+      clearTimeout(timer);
     },
   };
 };
 
-export const notificationPresentation = (notificationPreference, state) => {
-  if (notificationPreference !== NotificationPreference.ENABLED) {
-    return { kind: 'disabled', action: 'enable', showReminder: false };
-  }
-  if (state.status === 'active' && state.permission === 'granted') {
-    return { kind: 'active', action: null, showReminder: true };
-  }
-  if (state.status === 'syncing') {
-    return { kind: 'pending', action: null, showReminder: true };
-  }
-  if (state.status === 'permission-denied') {
-    return {
-      kind: state.permission === 'prompt' ? 'permission-request' : 'permission-denied',
-      action: state.permission === 'prompt' ? 'enable' : 'settings',
-      showReminder: false,
-    };
-  }
-  if (state.status === 'permission-unavailable') {
-    return { kind: 'permission-unavailable', action: 'retry', showReminder: false };
-  }
-  if (state.status === 'token-failed') {
-    return { kind: 'token-failed', action: 'retry', showReminder: false };
-  }
-  if (state.status === 'sync-failed' || state.status === 'identity-unavailable') {
-    return { kind: 'sync-failed', action: 'retry', showReminder: false };
-  }
-  return { kind: 'pending', action: null, showReminder: false };
-};
-
-export const isNotificationChannelEnabled = channel => !channel || channel.importance !== 2;
+export const isNotificationChannelEnabled = channel => channel?.importance !== 2;

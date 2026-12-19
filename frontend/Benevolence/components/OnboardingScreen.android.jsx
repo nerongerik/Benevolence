@@ -20,7 +20,6 @@ import { Language } from '../constants/languages.mjs';
 import { fonts } from '../constants/theme';
 import {
   formatReminderTime,
-  getDeviceTimeZone,
   reminderMinutes,
   reminderWheelValue,
 } from '../helpers/consumer.mjs';
@@ -75,7 +74,7 @@ export default function OnboardingScreen() {
     setNotificationReady(false);
     enableNotifications().then(async result => {
       if (!active) return;
-      const ready = result.permission === 'granted' && Boolean(getDeviceTimeZone());
+      const ready = result.permission === 'granted';
       setNotificationReady(ready);
       setPreparing(false);
       if (!ready) await setOnboardingStep(2);
