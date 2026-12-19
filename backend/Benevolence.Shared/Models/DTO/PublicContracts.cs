@@ -35,9 +35,10 @@ public sealed record SaveConsumerRequest(
     Language Language,
     short ReminderMinutes,
     string TimeZoneId,
-    bool IsActive);
+    bool IsActive,
+    string? WisdomPreference = null);
 
-public sealed record ConsumerStateResponse(bool IsActive);
+public sealed record ConsumerStateResponse(bool IsActive, long MutationVersion);
 
 public sealed record OptOutConsumerRequest(Guid InstallationId, long MutationVersion);
 
@@ -46,4 +47,4 @@ public sealed record SaveConsumerWisdomPreferenceRequest(
     long MutationVersion,
     string Preference);
 
-public sealed record ConsumerWisdomPreferenceResponse(string Preference);
+public sealed record ConsumerWisdomPreferenceResponse(string Preference, long MutationVersion);

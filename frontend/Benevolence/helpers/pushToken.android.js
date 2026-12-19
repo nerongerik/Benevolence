@@ -21,6 +21,7 @@ export const getNotificationPermission = async () => {
   if (!Device.isDevice) return 'unavailable';
   try {
     return await withRequestTimeout(async () => {
+      await ensureChannel();
       const permission = permissionState(await Notifications.getPermissionsAsync());
       if (permission !== 'granted') return permission;
       const channel = await Notifications.getNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL_ID);
@@ -38,7 +39,9 @@ export const requestNotificationPermission = async () => {
       await ensureChannel();
       const current = await Notifications.getPermissionsAsync();
       const result = current.granted ? current : await Notifications.requestPermissionsAsync();
-      return result.granted ? 'granted' : 'denied';
+      if (!result.granted) return 'denied';
+      const channel = await Notifications.getNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL_ID);
+      return isNotificationChannelEnabled(channel) ? 'granted' : 'denied';
     }, { timeoutMs: 10000 });
   } catch {
     return 'unavailable';

@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
+import * as Device from 'expo-device';
 import { AppState } from 'react-native';
+import * as Network from 'expo-network';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ApiErrorCode, fetchDailyWisdom } from '../helpers/api.mjs';
 import {
-  ConsumerApiErrorCode,
   createConsumerMutationCoordinator,
   getDeviceTimeZone,
 } from '../helpers/consumer.mjs';
@@ -36,15 +37,12 @@ import {
 const AppStateContext = createContext(null);
 const loadingWisdom = { status: 'loading', wisdom: null, error: null, fetchedUtcDay: null, displayedImageUrl: null };
 
-const syncFailure = error => Object.values(ConsumerApiErrorCode).includes(error?.code) ? error.code : 'network';
-
 export const AppStateProvider = ({ children }) => {
   const [hydrated, setHydrated] = useState(false);
   const [installation, setInstallation] = useState({ id: null, persisted: false, storageAvailable: true });
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [onboarding, setOnboarding] = useState(defaultOnboarding);
   const [storageAvailable, setStorageAvailable] = useState(true);
-  const [notificationState, setNotificationState] = useState({ permission: 'unknown', status: 'idle', error: null });
   const [wisdomState, setWisdomState] = useState(loadingWisdom);
   const [reveal, setReveal] = useState(null);
   const installationRef = useRef(installation);
@@ -63,8 +61,8 @@ export const AppStateProvider = ({ children }) => {
   const revealWriterRef = useRef(null);
   const invalidCacheDayRef = useRef(null);
 
-  const submitConsumerMutation = useCallback(async command => {
-    const mutationVersion = await consumerMutationWriterRef.current?.();
+  const submitConsumerMutation = useCallback(async (command, minimumVersion = 0) => {
+    const mutationVersion = await consumerMutationWriterRef.current?.(minimumVersion);
     if (!mutationVersion) {
       return { status: 'failed', error: { code: 'storage' } };
     }
@@ -74,22 +72,45 @@ export const AppStateProvider = ({ children }) => {
     });
   }, []);
 
+  const disableForPermission = useCallback(async () => {
+    if (preferencesRef.current.notificationPreference === NotificationPreference.DISABLED) return;
+    const next = { ...preferencesRef.current, notificationPreference: NotificationPreference.DISABLED };
+    preferencesRef.current = next;
+    setPreferences(next);
+    consumerCoordinatorRef.current.invalidate();
+    const persisted = await preferenceWriterRef.current(next);
+    if (persisted && installationRef.current.persisted) consumerStorageReadyRef.current = true;
+    else setStorageAvailable(false);
+    notificationReconcilerRef.current?.wake();
+  }, []);
+
+  const ensureConsumerStorage = useCallback(async () => {
+    if (!installationRef.current.persisted) {
+      const recovered = await hydrateDurableState(AsyncStorage, randomUUID);
+      installationRef.current = recovered.installation;
+      setInstallation(recovered.installation);
+    }
+    if (!installationRef.current.persisted) return false;
+    const snapshot = preferencesRef.current;
+    const saved = await preferenceWriterRef.current(snapshot);
+    consumerStorageReadyRef.current = saved && snapshot === preferencesRef.current;
+    if (!saved) setStorageAvailable(false);
+    return consumerStorageReadyRef.current;
+  }, []);
+
   if (!notificationReconcilerRef.current) {
     notificationReconcilerRef.current = createNotificationReconciler({
       getInstallation: () => installationRef.current,
       getPreferences: () => preferencesRef.current,
-      isStorageReady: () => consumerStorageReadyRef.current,
+      ensureStorageReady: ensureConsumerStorage,
       getPermission: getNotificationPermission,
+      isPhysicalDevice: () => Device.isDevice,
       getToken: getNativeFcmToken,
       getTimeZone: getDeviceTimeZone,
       submit: submitConsumerMutation,
-      onState: setNotificationState,
+      disableForPermission,
     });
   }
-  const reconcileConsumer = useCallback(
-    options => notificationReconcilerRef.current.reconcile(options),
-    [],
-  );
 
   const loadWisdom = useCallback(async ({ force = false, startup = false } = {}) => {
     abortRef.current?.abort();
@@ -144,28 +165,19 @@ export const AppStateProvider = ({ children }) => {
     }
   }, []);
 
-  const syncWisdomPreference = useCallback(async () => {
-    const currentInstallation = installationRef.current;
-    if (!currentInstallation.persisted || !currentInstallation.id || !consumerStorageReadyRef.current) {
-      return { status: 'failed' };
-    }
-    return submitConsumerMutation({
-      kind: 'wisdomPreference',
-      consumer: {
-        installationId: currentInstallation.id,
-        preference: preferencesRef.current.wisdomPreference,
-      },
-    });
-  }, [submitConsumerMutation]);
-
   useEffect(() => {
     let active = true;
+    let hydrationRetry;
     preferenceWriterRef.current = createSerializedWriter(AsyncStorage, storageKeys.PREFERENCES);
     onboardingWriterRef.current = createSerializedWriter(AsyncStorage, storageKeys.ONBOARDING);
     cacheWriterRef.current = createSerializedWriter(AsyncStorage, storageKeys.WISDOM_CACHE);
     revealWriterRef.current = createSerializedWriter(AsyncStorage, storageKeys.REVEAL);
-    hydrateDurableState(AsyncStorage, randomUUID).then(state => {
+    const loadStoredState = () => hydrateDurableState(AsyncStorage, randomUUID).then(state => {
       if (!active) return;
+      if (!state.storageAvailable || !state.installation.persisted) {
+        hydrationRetry = setTimeout(loadStoredState, 2000);
+        return;
+      }
       installationRef.current = state.installation;
       preferencesRef.current = state.preferences;
       consumerStorageReadyRef.current = state.consumerStorageReady;
@@ -179,17 +191,21 @@ export const AppStateProvider = ({ children }) => {
       revealRef.current = state.reveal;
       setHydrated(true);
       void loadWisdom({ startup: true });
-      syncWisdomPreference().finally(reconcileConsumer);
+      notificationReconcilerRef.current.setForeground(AppState.currentState !== 'background');
+    }).catch(() => {
+      if (active) hydrationRetry = setTimeout(loadStoredState, 2000);
     });
+    void loadStoredState();
 
     return () => {
       active = false;
+      clearTimeout(hydrationRetry);
       abortRef.current?.abort();
       requestGateRef.current.invalidate();
       notificationReconcilerRef.current.stop();
       consumerCoordinatorRef.current.stop();
     };
-  }, [loadWisdom, reconcileConsumer, syncWisdomPreference]);
+  }, [loadWisdom]);
 
   useEffect(() => {
     if (!hydrated) return undefined;
@@ -204,10 +220,13 @@ export const AppStateProvider = ({ children }) => {
     scheduleRollover();
 
     const subscription = AppState.addEventListener('change', nextState => {
+      notificationReconcilerRef.current.setForeground(nextState === 'active');
       if (nextState !== 'active') return;
       if (!abortRef.current && invalidCacheDayRef.current !== utcDay() &&
         !selectCachedWisdomEntry(cacheRef.current, preferencesRef.current.wisdomPreference)) loadWisdom();
-      syncWisdomPreference().finally(reconcileConsumer);
+    });
+    const networkSubscription = Network.addNetworkStateListener(state => {
+      if (state.isConnected && state.isInternetReachable !== false) notificationReconcilerRef.current.wake();
     });
     let tokenSubscription;
     try {
@@ -220,23 +239,21 @@ export const AppStateProvider = ({ children }) => {
     return () => {
       clearTimeout(timer);
       subscription.remove();
+      networkSubscription.remove();
       tokenSubscription?.remove();
     };
-  }, [hydrated, loadWisdom, reconcileConsumer, syncWisdomPreference]);
+  }, [hydrated, loadWisdom]);
 
   const updatePreferences = useCallback(async patch => {
     const next = { ...preferencesRef.current, ...patch };
     preferencesRef.current = next;
     setPreferences(next);
     const persisted = await preferenceWriterRef.current(next);
-    if (persisted && installationRef.current.persisted) {
-      consumerStorageReadyRef.current = true;
-      reconcileConsumer();
-    } else {
-      setStorageAvailable(false);
-    }
+    if (persisted && installationRef.current.persisted) consumerStorageReadyRef.current = true;
+    else setStorageAvailable(false);
+    notificationReconcilerRef.current.wake();
     return persisted;
-  }, [reconcileConsumer]);
+  }, []);
 
   const setLanguage = useCallback(language => updatePreferences({ language }), [updatePreferences]);
   const setReminderMinutes = useCallback(reminderMinutes => updatePreferences({ reminderMinutes }), [updatePreferences]);
@@ -249,55 +266,43 @@ export const AppStateProvider = ({ children }) => {
     const persisted = await preferenceWriterRef.current(next);
     if (!persisted) {
       setStorageAvailable(false);
+      notificationReconcilerRef.current.wake();
       return { status: 'failed' };
     }
     consumerStorageReadyRef.current = installationRef.current.persisted;
-    syncWisdomPreference();
+    notificationReconcilerRef.current.wake();
     return { status: 'saved' };
-  }, [loadWisdom, syncWisdomPreference]);
+  }, [loadWisdom]);
 
   const enableNotifications = useCallback(async () => {
+    const currentPermission = await getNotificationPermission();
+    const permission = currentPermission === 'prompt'
+      ? await requestNotificationPermission() : currentPermission;
+    if (permission !== 'granted') {
+      return { permission, persisted: false, settingsRequired: currentPermission === 'denied' };
+    }
     const next = { ...preferencesRef.current, notificationPreference: NotificationPreference.ENABLED };
     preferencesRef.current = next;
     setPreferences(next);
-    const persistence = preferenceWriterRef.current(next);
-    notificationReconcilerRef.current.invalidate();
     consumerCoordinatorRef.current.invalidate();
-    const permission = await requestNotificationPermission();
-    const persisted = await persistence;
-    let result = { permission: 'unknown', status: 'identity-unavailable' };
-    if (persisted && installationRef.current.persisted) {
-      consumerStorageReadyRef.current = true;
-      result = await reconcileConsumer();
-    } else {
-      setStorageAvailable(false);
-      setNotificationState({ permission, status: 'identity-unavailable', error: 'storage' });
-    }
-    return { permission, result, persisted };
-  }, [reconcileConsumer]);
+    const persisted = await preferenceWriterRef.current(next);
+    if (persisted && installationRef.current.persisted) consumerStorageReadyRef.current = true;
+    else setStorageAvailable(false);
+    notificationReconcilerRef.current.wake();
+    return { permission, persisted };
+  }, []);
 
   const disableNotifications = useCallback(async () => {
     const next = { ...preferencesRef.current, notificationPreference: NotificationPreference.DISABLED };
     preferencesRef.current = next;
     setPreferences(next);
-    notificationReconcilerRef.current.invalidate();
-    const persistence = preferenceWriterRef.current(next);
-    const currentInstallation = installationRef.current;
-    setNotificationState({ permission: 'unknown', status: 'syncing', error: null });
-    const result = currentInstallation.persisted
-      ? await submitConsumerMutation({ kind: 'optOut', consumer: { installationId: currentInstallation.id } })
-      : { status: 'failed', error: { code: 'storage' } };
-    const persisted = await persistence;
+    consumerCoordinatorRef.current.invalidate();
+    const persisted = await preferenceWriterRef.current(next);
     if (persisted && installationRef.current.persisted) consumerStorageReadyRef.current = true;
     else setStorageAvailable(false);
-    if (preferencesRef.current.notificationPreference !== NotificationPreference.DISABLED || result.status === 'stale') {
-      return { persisted, synchronized: false };
-    }
-    setNotificationState(result.status === 'succeeded'
-      ? { permission: 'unknown', status: 'opted-out', error: null }
-      : { permission: 'unknown', status: 'opt-out-pending', error: syncFailure(result.error) });
-    return { persisted, synchronized: result.status === 'succeeded' };
-  }, [submitConsumerMutation]);
+    notificationReconcilerRef.current.wake();
+    return { persisted };
+  }, []);
 
   const setOnboardingStep = useCallback(async step => {
     const next = { step, completed: false };
@@ -361,13 +366,11 @@ export const AppStateProvider = ({ children }) => {
       preferences,
       onboarding,
       storageAvailable,
-      notificationState,
       setLanguage,
       setReminderMinutes,
       setWisdomPreference,
       enableNotifications,
       disableNotifications,
-      reconcileConsumer,
       setOnboardingStep,
       completeOnboarding,
       wisdomState,

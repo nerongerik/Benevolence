@@ -32,6 +32,7 @@ public sealed class ConsumersController(IConsumerService service) : ControllerBa
         {
             ConsumerOperationStatus.Succeeded => Ok(result.Value),
             ConsumerOperationStatus.Invalid => Problem(statusCode: 400, title: "Invalid consumer", detail: result.Error),
+            ConsumerOperationStatus.Stale => Conflict(new { currentVersion = result.CurrentVersion }),
             ConsumerOperationStatus.TokenConflict => Problem(statusCode: 409, title: "Notification token conflict", detail: result.Error),
             _ => Problem(statusCode: 500),
         };
@@ -56,6 +57,7 @@ public sealed class ConsumersController(IConsumerService service) : ControllerBa
         {
             ConsumerOperationStatus.Succeeded => Ok(result.Value),
             ConsumerOperationStatus.Invalid => Problem(statusCode: 400, title: "Invalid wisdom preference", detail: result.Error),
+            ConsumerOperationStatus.Stale => Conflict(new { currentVersion = result.CurrentVersion }),
             _ => Problem(statusCode: 500),
         };
     }
@@ -78,6 +80,7 @@ public sealed class ConsumersController(IConsumerService service) : ControllerBa
         {
             ConsumerOperationStatus.Succeeded => Ok(result.Value),
             ConsumerOperationStatus.Invalid => Problem(statusCode: 400, title: "Invalid consumer", detail: result.Error),
+            ConsumerOperationStatus.Stale => Conflict(new { currentVersion = result.CurrentVersion }),
             ConsumerOperationStatus.TokenConflict => Problem(statusCode: 409, title: "Notification token conflict", detail: result.Error),
             _ => Problem(statusCode: 500),
         };

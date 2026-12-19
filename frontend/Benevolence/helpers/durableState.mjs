@@ -12,7 +12,6 @@ export const storageKeys = Object.freeze({
 });
 
 export const NotificationPreference = Object.freeze({
-  UNDECIDED: 'undecided',
   ENABLED: 'enabled',
   DISABLED: 'disabled',
 });
@@ -26,7 +25,7 @@ export const WisdomPreference = Object.freeze({
 export const defaultPreferences = Object.freeze({
   language: Language.ENGLISH,
   reminderMinutes: 540,
-  notificationPreference: NotificationPreference.UNDECIDED,
+  notificationPreference: NotificationPreference.DISABLED,
   wisdomPreference: WisdomPreference.UNIVERSAL,
 });
 
@@ -67,9 +66,8 @@ export const parsePreferences = (raw) => {
       value.reminderMinutes <= 1410 && value.reminderMinutes % 30 === 0
       ? value.reminderMinutes
       : defaultPreferences.reminderMinutes,
-    notificationPreference: Object.values(NotificationPreference).includes(value?.notificationPreference)
-      ? value.notificationPreference
-      : defaultPreferences.notificationPreference,
+    notificationPreference: value?.notificationPreference === NotificationPreference.ENABLED
+      ? NotificationPreference.ENABLED : NotificationPreference.DISABLED,
     wisdomPreference: Object.values(WisdomPreference).includes(value?.wisdomPreference)
       ? value.wisdomPreference
       : defaultPreferences.wisdomPreference,
@@ -177,13 +175,22 @@ export const hydrateDurableState = async (storage, createInstallationId) => {
   }
 
   const parsedWisdomCache = parseWisdomCache(wisdomCache.value);
+  const parsedPreferences = parsePreferences(preferences.value);
+  if (preferences.value !== null &&
+      parse(preferences.value)?.notificationPreference !== parsedPreferences.notificationPreference) {
+    try {
+      await storage.setItem(storageKeys.PREFERENCES, JSON.stringify(parsedPreferences));
+    } catch {
+      preferences.available = false;
+    }
+  }
   return {
     installation: {
       id: installationId,
       persisted: installationPersisted,
       storageAvailable: installationRead.available,
     },
-    preferences: parsePreferences(preferences.value),
+    preferences: parsedPreferences,
     onboarding: parseOnboarding(onboarding.value),
     wisdomCache: parsedWisdomCache,
     reveal: migrateReveal(parseReveal(reveal.value), parsedWisdomCache),
@@ -196,10 +203,10 @@ export const hydrateDurableState = async (storage, createInstallationId) => {
 export const createMutationVersionWriter = (storage, key, initialValue = 0) => {
   let current = initialValue;
   let queue = Promise.resolve();
-  return () => {
+  return (minimumVersion = 0) => {
     const write = async () => {
       //a restored app backup can retain the installation ID but an older mutation counter.
-      const next = Math.max(current + 1, Date.now());
+      const next = Math.max(current + 1, minimumVersion + 1, Date.now());
       if (!Number.isSafeInteger(next)) return null;
       try {
         await storage.setItem(key, String(next));
