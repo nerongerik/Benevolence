@@ -18,7 +18,7 @@ export const furtherReadingSuggestions = (items, language, prefix) => {
     if (!value || !normalize(value).startsWith(search) || seen.has(value)) return false;
     seen.add(value);
     return true;
-  });
+  }).sort((left, right) => left.localeCompare(right, language === 'serbian' ? 'sr' : 'en'));
 };
 export const wisdomCategories = Object.freeze([
   { value: 'religious', labels: { en: 'Religious', sr: 'Религијска' } },
