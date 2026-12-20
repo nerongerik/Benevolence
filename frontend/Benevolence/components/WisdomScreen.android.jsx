@@ -567,8 +567,8 @@ export default function WisdomScreen() {
             </Animated.View>
           </View>
           <Animated.View pointerEvents="box-none" style={[styles.authorLayer, { opacity: authorOpacity }]}>
-            <Pressable accessible={false} onPress={event => event.stopPropagation()}>
-              <Text style={[wisdomCopyStyles.author, longQuote && wisdomCopyStyles.longAuthor]}>— {wisdom.authorName[language]}</Text>
+            <Pressable accessible={false} onPress={event => event.stopPropagation()} style={styles.authorPressable}>
+              <Text style={[wisdomCopyStyles.author, styles.authorText, longQuote && wisdomCopyStyles.longAuthor]}>— {wisdom.authorName[language]}</Text>
             </Pressable>
           </Animated.View>
         </View>
@@ -673,5 +673,7 @@ const styles = StyleSheet.create({
   contentLayers: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.small, paddingVertical: spacing.medium },
   quotePressable: { flexShrink: 1, width: '100%' },
   quoteLayer: { alignItems: 'center', flexShrink: 1 },
-  authorLayer: { alignItems: 'center', marginTop: spacing.large },
+  authorLayer: { alignItems: 'center', marginTop: spacing.large, width: '100%' },
+  authorPressable: { width: '100%' },
+  authorText: { width: '100%' },
 });

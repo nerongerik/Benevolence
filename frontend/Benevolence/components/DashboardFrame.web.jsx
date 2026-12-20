@@ -4,6 +4,7 @@ import AuthorManager from './AuthorManager';
 import WisdomManager from './WisdomManager';
 import InboxManager from './InboxManager';
 import { useSession } from '../contexts/SessionContext';
+import { DashboardDataProvider } from '../contexts/DashboardDataContext.web';
 import './Dashboard.web.css';
 
 const copy = { nav: 'Dashboard sections', authors: 'Authors', wisdoms: 'Wisdoms', inbox: 'Inbox', logout: 'Log out' };
@@ -22,7 +23,7 @@ export default function DashboardFrame() {
     router.replace('/login');
   };
 
-  return <main className="dashboard-page" lang="en">
+  return <DashboardDataProvider><main className="dashboard-page" lang="en">
     <div className="dashboard-backdrop" aria-hidden="true" /><div className="dashboard-shade" aria-hidden="true" />
     <div className="dashboard-content">
       <nav className="dashboard-navigation" aria-label={copy.nav}>
@@ -33,5 +34,5 @@ export default function DashboardFrame() {
         {section === 'authors' ? <AuthorManager language="en" /> : section === 'inbox' ? <InboxManager language="en" /> : <WisdomManager language="en" />}
       </section>
     </div>
-  </main>;
+  </main></DashboardDataProvider>;
 }

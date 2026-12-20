@@ -259,9 +259,12 @@ export const AppStateProvider = ({ children }) => {
   const setReminderMinutes = useCallback(reminderMinutes => updatePreferences({ reminderMinutes }), [updatePreferences]);
 
   const setWisdomPreference = useCallback(async wisdomPreference => {
+    if (preferencesRef.current.wisdomPreference === wisdomPreference) return { status: 'saved' };
     const next = { ...preferencesRef.current, wisdomPreference };
     preferencesRef.current = next;
     setPreferences(next);
+    cacheRef.current = { version: 2, entries: {} };
+    void cacheWriterRef.current(cacheRef.current).then(saved => { if (!saved) setStorageAvailable(false); });
     void loadWisdom();
     const persisted = await preferenceWriterRef.current(next);
     if (!persisted) {

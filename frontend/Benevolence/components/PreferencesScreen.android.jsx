@@ -21,14 +21,12 @@ const copy = {
     title: 'Preferences',
     language: 'Language', english: 'English', serbian: 'Serbian', wisdomPreference: 'Your Benevolence',
     notifications: 'Notifications', enable: 'Turn on', disable: 'Turn off', reminder: 'Reminder time',
-    standard: "Daylight Saving Time is a symptom of our fallen world, and Benevolence doesn't consent to its depravity.",
     trouble: 'Having trouble? ', contact: 'Contact us.', developer: 'Benevolence - developed by ',
   },
   [Language.SERBIAN]: {
     title: 'Поставке',
     language: 'Језик', english: 'Енглески', serbian: 'Српски', wisdomPreference: 'Твоје Добротољубље',
     notifications: 'Обавештења', enable: 'Укључи', disable: 'Искључи', reminder: 'Време подсетника',
-    standard: 'Летње рачунање времена је гомила јевтарија, а Добротољубље на саборе незнабожачке не излази.',
     trouble: 'Нешто не ваља? ', contact: 'Контактирај нас.', developer: 'Добротољубље - рукотворио ',
   },
 };
@@ -151,10 +149,6 @@ export default function PreferencesScreen() {
             )}
           </PreferenceSection>
 
-          <View style={styles.standardSection}>
-            <Text style={styles.standardText}>* {t.standard}</Text>
-          </View>
-
           <View style={styles.contactSection}>
             <Text style={styles.contactText}>
               {t.trouble}
@@ -241,8 +235,6 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.55 },
   turnOff: { alignSelf: 'center', justifyContent: 'center', marginTop: 8, minHeight: 32, paddingHorizontal: 8 },
   turnOffText: { color: 'rgba(255,250,240,0.56)', fontFamily: fonts.editorial, fontSize: 9, textDecorationLine: 'underline' },
-  standardSection: { paddingBottom: 14, paddingTop: 15 },
-  standardText: { color: 'rgba(255,250,240,0.63)', fontFamily: fonts.editorial, fontSize: 12, lineHeight: 20, textAlign: 'center' },
   contactSection: { borderTopColor: 'rgba(255,250,240,0.14)', borderTopWidth: 1, marginTop: 9, paddingTop: 15 },
   contactText: { color: 'rgba(255,250,240,0.63)', fontFamily: fonts.editorial, fontSize: 12, lineHeight: 20 },
   footer: { alignItems: 'center', marginTop: 100 },

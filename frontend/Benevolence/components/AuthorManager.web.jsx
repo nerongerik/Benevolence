@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { authorClient, authorCreateErrorText, authorErrorText, AuthorErrorCode, preparedAfterCreateFailure } from '../helpers/authors.mjs';
 import { AuthErrorCode } from '../helpers/editorAuth.mjs';
-import { createLatestRequestGate } from '../helpers/latestRequest.mjs';
+import { filterAuthors, pageItems } from '../helpers/dashboardData.mjs';
+import { useDashboardData } from '../contexts/DashboardDataContext.web';
 import { useSession } from '../contexts/SessionContext';
 
 const copy = {
@@ -11,41 +12,29 @@ const copy = {
 
 export default function AuthorManager({ language = 'en' }) {
   const restoreSession = useSession().restore;
-  const gate = useRef(createLatestRequestGate()).current;
+  const { authors, errors, ready, saveAuthor, deleteAuthor: removeAuthor } = useDashboardData();
   const [search, setSearch] = useState('');
   const [direction, setDirection] = useState('asc');
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [reload, setReload] = useState(0);
   const text = copy[language];
-
-  useEffect(() => {
-    const token = gate.begin();
-    const controller = new AbortController();
-    setError(null);
-    authorClient.list({ search, sort: language === 'sr' ? 'nameSerbian' : 'nameEnglish', direction, page, pageSize: 12, signal: controller.signal }).then(value => {
-      if (gate.isCurrent(token)) setResult(value);
-    }).catch(async failure => {
-      if (!gate.isCurrent(token) || failure?.name === 'AbortError') return;
-      if ([AuthorErrorCode.SESSION, AuthErrorCode.REJECTED].includes(failure?.code)) await restoreSession();
-      else setError(failure);
-    });
-    return () => { controller.abort(); gate.invalidate(); };
-  }, [direction, gate, language, page, reload, restoreSession, search]);
-
+  const filtered = authors && filterAuthors(authors, { search, direction, language });
+  const result = filtered && pageItems(filtered, page);
+  const error = errors.authors;
+  const listRef = useRef(null);
+  const changePage = delta => { listRef.current?.scrollTo({ top: 0 }); setPage(value => value + delta); };
   const pages = result ? Math.max(1, Math.ceil(result.totalCount / result.pageSize)) : 1;
+  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
   const reset = setter => value => { setter(value); setPage(1); };
   return <div className="dashboard-manager">
-    <div className="dashboard-manager-header"><div className="dashboard-manager-title"><h1>{text.title}</h1><span className="dashboard-total">({result?.totalCount ?? 0})</span></div><button className="dashboard-primary" type="button" onClick={() => setCreating(true)}>＋ {text.add}</button></div>
+    <div className="dashboard-manager-header"><div className="dashboard-manager-title"><h1>{text.title}</h1><span className="dashboard-total">({result?.totalCount ?? 0})</span></div><button className="dashboard-primary" type="button" disabled={!ready} onClick={() => setCreating(true)}>＋ {text.add}</button></div>
     <div className="dashboard-controls"><input type="search" aria-label={text.search} placeholder={text.search} value={search} onChange={event => reset(setSearch)(event.target.value)} /><select aria-label={text.az} value={direction} onChange={event => reset(setDirection)(event.target.value)}><option value="asc">{text.az}</option><option value="desc">{text.za}</option></select></div>
     {!result && !error && <p className="dashboard-status">{text.loading}</p>}{error && <p className="dashboard-status error" role="alert">{authorErrorText(error, language)}</p>}
-    <div className="dashboard-list">{result?.items.length ? <div className="dashboard-grid">{result.items.map(author => <button className="dashboard-card author-web-card" type="button" key={author.id} onClick={() => setEditing(author.id)}><img src={author.imageUrls[0] || '/benevolence-logo.png'} alt="" /><span className="dashboard-card-copy"><span className="dashboard-card-name">{author.name[language === 'sr' ? 1 : 0]}</span><span className="dashboard-card-meta">{author.wisdomCount} {author.wisdomCount === 1 ? text.wisdom : text.wisdoms}</span></span></button>)}</div> : result && <div className="dashboard-empty">{text.empty}</div>}</div>
-    {result && pages > 1 && <div className="dashboard-pagination"><button disabled={page === 1} onClick={() => setPage(value => value - 1)}>{text.previous}</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => setPage(value => value + 1)}>{text.next}</button></div>}
-    {editing && <AuthorDialog authorId={editing} language={language} onChanged={() => setReload(value => value + 1)} onClose={() => setEditing(null)} />}
-    {creating && <AuthorDialog language={language} onChanged={() => setReload(value => value + 1)} onClose={() => setCreating(false)} />}
+    <div className="dashboard-list" ref={listRef}>{result?.items.length ? <div className="dashboard-grid">{result.items.map(author => <button className="dashboard-card author-web-card" type="button" disabled={!ready} key={author.id} onClick={() => setEditing(author.id)}><img src={author.imageUrls[0] || '/benevolence-logo.png'} alt="" /><span className="dashboard-card-copy"><span className="dashboard-card-name">{author.name[language === 'sr' ? 1 : 0]}</span><span className="dashboard-card-meta">{author.wisdomCount} {author.wisdomCount === 1 ? text.wisdom : text.wisdoms}</span></span></button>)}</div> : result && <div className="dashboard-empty">{text.empty}</div>}</div>
+    {result && pages > 1 && <div className="dashboard-pagination"><button disabled={page === 1} onClick={() => changePage(-1)}>{text.previous}</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => changePage(1)}>{text.next}</button></div>}
+    {editing && <AuthorDialog authorId={editing} language={language} onChanged={saveAuthor} onDeleted={removeAuthor} onClose={() => setEditing(null)} />}
+    {creating && <AuthorDialog language={language} onChanged={saveAuthor} onDeleted={removeAuthor} onClose={() => setCreating(false)} />}
   </div>;
 }
 
@@ -54,7 +43,7 @@ const dialogCopy = {
   sr: { create: 'НОВИ АУТОР', edit: 'Измена аутора', steps: ['Name', 'Име', 'Слике'], english: 'Назив на енглеском', serbian: 'Име', images: 'Слике', choose: 'Изабери PNG слике', next: 'Даље', back: 'Назад', review: 'Провери податке', ready: 'Све је спремно за чување.', save: 'Сачувај измене', createAction: 'Направи аутора', delete: 'Обриши аутора', confirmDelete: 'Обриши овог аутора?', keep: 'Задржи аутора', remove: 'Трајно обриши', close: 'Затвори уређивач', required: 'Попуните поље да бисте наставили.', imageRequired: 'Задржите бар једну слику.', uploading: 'Отпремање слика', uploadingHelp: 'Припрема се безбедно отпремање слика…' },
 };
 
-function AuthorDialog({ authorId, language, onClose, onChanged }) {
+function AuthorDialog({ authorId, language, onClose, onChanged, onDeleted }) {
   const restoreSession = useSession().restore;
   const text = dialogCopy[language];
   const [author, setAuthor] = useState(null);
@@ -101,14 +90,16 @@ function AuthorDialog({ authorId, language, onClose, onChanged }) {
   const save = async () => {
     setBusy(true); setError(null); setPersistError(null);
     try {
+      let saved;
       if (authorId) {
-        await authorClient.update(authorId, names.map(value => value.trim()));
+        saved = await authorClient.update(authorId, names.map(value => value.trim()));
         for (const number of removed) await authorClient.removeImage(authorId, number);
-        if (files.length) await authorClient.addImages(authorId, files.map(item => item.file));
+        if (files.length) saved = await authorClient.addImages(authorId, files.map(item => item.file));
+        else if (removed.length) saved = { ...saved, images: saved.images.filter(image => !removed.includes(image.number)) };
       } else {
-        await authorClient.savePrepared(prepared.current); prepared.current = null;
+        saved = await authorClient.savePrepared(prepared.current); prepared.current = null;
       }
-      onChanged(); onClose();
+      onChanged(saved); onClose();
     } catch (failure) {
       if ([AuthorErrorCode.SESSION, AuthErrorCode.REJECTED].includes(failure?.code)) await restoreSession();
       if (!authorId && prepared.current && preparedAfterCreateFailure(prepared.current, failure) === null) { await authorClient.cancelCreate(prepared.current); prepared.current = null; setPhase('steps'); }
@@ -116,7 +107,7 @@ function AuthorDialog({ authorId, language, onClose, onChanged }) {
       if (!authorId) setPersistError(failure?.code ?? 'unknown');
     } finally { setBusy(false); }
   };
-  const deleteAuthor = async () => { setBusy(true); try { await authorClient.delete(authorId); onChanged(); onClose(); } catch (failure) { if ([AuthorErrorCode.SESSION, AuthErrorCode.REJECTED].includes(failure?.code)) await restoreSession(); setError(failure); setPhase('steps'); } finally { setBusy(false); } };
+  const deleteAuthor = async () => { setBusy(true); try { await authorClient.delete(authorId); onDeleted(authorId); onClose(); } catch (failure) { if ([AuthorErrorCode.SESSION, AuthErrorCode.REJECTED].includes(failure?.code)) await restoreSession(); setError(failure); setPhase('steps'); } finally { setBusy(false); } };
   const errorMessage = persistError ? `[${persistError}] - Author could not be persisted! Try again.` : error?.message === text.required || error?.message === text.imageRequired ? error.message : authorId ? authorErrorText(error, language) : authorCreateErrorText(error, language);
 
   return <dialog open className="editor-dialog" aria-modal="true" aria-labelledby="author-dialog-title">
