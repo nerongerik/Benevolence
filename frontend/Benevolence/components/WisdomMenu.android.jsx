@@ -110,6 +110,9 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
                 <Text style={styles.actionText}>{text(language, 'saveWisdom')}</Text>
               </Pressable>
             </View>
+            <View style={styles.section}>
+              <Text style={[styles.body, styles.disclaimer]}>{text(language, 'wisdomDisclaimer')}</Text>
+            </View>
           </ScrollView>
         </Animated.View>
       </View>
@@ -131,6 +134,7 @@ const styles = StyleSheet.create({
   countdown: { textAlign: 'center' },
   sectionHeading: { color: 'rgba(255,250,240,0.91)', fontFamily: fonts.editorial, fontSize: 17, letterSpacing: -0.45, marginBottom: 9, marginLeft: -4 },
   body: { color: 'rgba(255,250,240,0.68)', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 22 },
+  disclaimer: { fontSize: 10, textAlign: 'center' },
   readingRow: { flexDirection: 'row', gap: 7, marginBottom: 9, paddingLeft: 4 },
   readingNumber: { color: '#e2b878', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, width: 16 },
   readingText: { color: 'rgba(255,250,240,0.68)', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
