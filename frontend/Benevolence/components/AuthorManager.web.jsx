@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authorClient, authorCreateErrorText, authorErrorText, AuthorErrorCode, preparedAfterCreateFailure } from '../helpers/authors.mjs';
 import { AuthErrorCode } from '../helpers/editorAuth.mjs';
-import { filterAuthors, pageItems } from '../helpers/dashboardData.mjs';
+import { filterAuthors } from '../helpers/dashboardData.mjs';
 import { useDashboardData } from '../contexts/DashboardDataContext.web';
 import { useSession } from '../contexts/SessionContext';
 
@@ -15,24 +15,16 @@ export default function AuthorManager({ language = 'en' }) {
   const { authors, errors, ready, saveAuthor, deleteAuthor: removeAuthor } = useDashboardData();
   const [search, setSearch] = useState('');
   const [direction, setDirection] = useState('asc');
-  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
   const text = copy[language];
   const filtered = authors && filterAuthors(authors, { search, direction, language });
-  const result = filtered && pageItems(filtered, page);
   const error = errors.authors;
-  const listRef = useRef(null);
-  const changePage = delta => { listRef.current?.scrollTo({ top: 0 }); setPage(value => value + delta); };
-  const pages = result ? Math.max(1, Math.ceil(result.totalCount / result.pageSize)) : 1;
-  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
-  const reset = setter => value => { setter(value); setPage(1); };
   return <div className="dashboard-manager">
-    <div className="dashboard-manager-header"><div className="dashboard-manager-title"><h1>{text.title}</h1><span className="dashboard-total">({result?.totalCount ?? 0})</span></div><button className="dashboard-primary" type="button" disabled={!ready} onClick={() => setCreating(true)}>＋ {text.add}</button></div>
-    <div className="dashboard-controls"><input type="search" aria-label={text.search} placeholder={text.search} value={search} onChange={event => reset(setSearch)(event.target.value)} /><select aria-label={text.az} value={direction} onChange={event => reset(setDirection)(event.target.value)}><option value="asc">{text.az}</option><option value="desc">{text.za}</option></select></div>
-    {!result && !error && <p className="dashboard-status">{text.loading}</p>}{error && <p className="dashboard-status error" role="alert">{authorErrorText(error, language)}</p>}
-    <div className="dashboard-list" ref={listRef}>{result?.items.length ? <div className="dashboard-grid">{result.items.map(author => <button className="dashboard-card author-web-card" type="button" disabled={!ready} key={author.id} onClick={() => setEditing(author.id)}><img src={author.imageUrls[0] || '/benevolence-logo.png'} alt="" /><span className="dashboard-card-copy"><span className="dashboard-card-name">{author.name[language === 'sr' ? 1 : 0]}</span><span className="dashboard-card-meta">{author.wisdomCount} {author.wisdomCount === 1 ? text.wisdom : text.wisdoms}</span></span></button>)}</div> : result && <div className="dashboard-empty">{text.empty}</div>}</div>
-    {result && pages > 1 && <div className="dashboard-pagination"><button disabled={page === 1} onClick={() => changePage(-1)}>{text.previous}</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => changePage(1)}>{text.next}</button></div>}
+    <div className="dashboard-manager-header"><div className="dashboard-manager-title"><h1>{text.title}</h1><span className="dashboard-total">({filtered?.length ?? 0})</span></div><button className="dashboard-primary" type="button" disabled={!ready} onClick={() => setCreating(true)}>＋ {text.add}</button></div>
+    <div className="dashboard-controls"><input type="search" aria-label={text.search} placeholder={text.search} value={search} onChange={event => setSearch(event.target.value)} /><select aria-label={text.az} value={direction} onChange={event => setDirection(event.target.value)}><option value="asc">{text.az}</option><option value="desc">{text.za}</option></select></div>
+    {!filtered && !error && <p className="dashboard-status">{text.loading}</p>}{error && <p className="dashboard-status error" role="alert">{authorErrorText(error, language)}</p>}
+    <div className="dashboard-list">{filtered?.length ? <div className="dashboard-grid">{filtered.map(author => <button className="dashboard-card author-web-card" type="button" disabled={!ready} key={author.id} onClick={() => setEditing(author.id)}><img src={author.imageUrls[0] || '/benevolence-logo.png'} alt="" /><span className="dashboard-card-copy"><span className="dashboard-card-name">{author.name[language === 'sr' ? 1 : 0]}</span><span className="dashboard-card-meta">{author.wisdomCount} {author.wisdomCount === 1 ? text.wisdom : text.wisdoms}</span></span></button>)}</div> : filtered && <div className="dashboard-empty">{text.empty}</div>}</div>
     {editing && <AuthorDialog authorId={editing} language={language} onChanged={saveAuthor} onDeleted={removeAuthor} onClose={() => setEditing(null)} />}
     {creating && <AuthorDialog language={language} onChanged={saveAuthor} onDeleted={removeAuthor} onClose={() => setCreating(false)} />}
   </div>;

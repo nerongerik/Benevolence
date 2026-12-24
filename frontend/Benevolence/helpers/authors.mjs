@@ -11,6 +11,9 @@ const imageUrl = value => {
 };
 const uploadTicket = value => Number.isSafeInteger(value?.number) && value.number > 0 &&
   imageUrl(value.uploadUrl) && typeof value.expiresAtUtc === 'string' && !Number.isNaN(Date.parse(value.expiresAtUtc));
+const authorListItem = item => guid.test(item?.id) && localizedName(item.name) &&
+  Array.isArray(item.imageUrls) && item.imageUrls.every(imageUrl) &&
+  Number.isInteger(item.wisdomCount) && item.wisdomCount >= 0;
 
 export const AuthorErrorCode = Object.freeze({
   INVALID: 'invalid',
@@ -108,14 +111,17 @@ const cancelPrepared = async (auth, prepared) => {
 };
 
 export const createAuthorClient = (auth = editorAuth, uploadFetch = globalThis.fetch) => ({
+  listAll: async signal => {
+    const value = await (await checked(await auth.authenticatedFetch('/api/authors/all', { signal }))).json();
+    if (!Array.isArray(value) || !value.every(authorListItem)) throw new AuthorError(AuthorErrorCode.INVALID);
+    return value;
+  },
   list: async ({ search = '', usage = 'all', sort = 'nameEnglish', direction = 'asc', page = 1, pageSize = 20, signal } = {}) => {
     const query = new URLSearchParams({ search, usage, sort, direction, page: String(page), pageSize: String(pageSize) });
     const response = await checked(await auth.authenticatedFetch(`/api/authors?${query}`, { signal }));
     const value = await response.json();
     if (!value || !Array.isArray(value.items) || !Number.isInteger(value.totalCount) || value.totalCount < 0 ||
-      value.page !== page || value.pageSize !== pageSize || !value.items.every(item =>
-        guid.test(item?.id) && localizedName(item.name) && Array.isArray(item.imageUrls) && item.imageUrls.every(imageUrl) &&
-        Number.isInteger(item.wisdomCount) && item.wisdomCount >= 0)) {
+      value.page !== page || value.pageSize !== pageSize || !value.items.every(authorListItem)) {
       throw new AuthorError(AuthorErrorCode.INVALID);
     }
     return value;

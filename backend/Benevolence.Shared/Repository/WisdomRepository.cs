@@ -20,6 +20,7 @@ public sealed record ForceSelectionResult(WisdomMutationStatus Status, DateTime?
 
 public interface IWisdomRepository
 {
+    Task<IReadOnlyList<WisdomSummaryResponse>> ListAllAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<FurtherReading>> ListFurtherReadingAsync(CancellationToken cancellationToken);
     Task<(IReadOnlyList<WisdomSummaryResponse> Items, int TotalCount)> ListAsync(
         string search,
@@ -44,6 +45,29 @@ public interface IWisdomRepository
 
 public sealed class WisdomRepository(BenevolenceContext context) : IWisdomRepository
 {
+    public async Task<IReadOnlyList<WisdomSummaryResponse>> ListAllAsync(CancellationToken cancellationToken)
+    {
+        var rows = await context.Wisdoms.AsNoTracking()
+            .OrderBy(wisdom => wisdom.Quote[0]).ThenBy(wisdom => wisdom.Id)
+            .Select(wisdom => new
+            {
+                wisdom.Id,
+                wisdom.AuthorId,
+                AuthorName = wisdom.Author.Name,
+                wisdom.Quote,
+                wisdom.Category,
+                wisdom.ContributorName,
+                IsCurrent = wisdom.TodaySelections.Any(),
+                CurrentCategories = wisdom.TodaySelections.Select(today => today.Type).ToArray(),
+                wisdom.FurtherReading,
+            })
+            .ToListAsync(cancellationToken);
+        return rows.Select(wisdom => new WisdomSummaryResponse(
+            wisdom.Id, wisdom.AuthorId, wisdom.AuthorName, wisdom.Quote, wisdom.Category,
+            wisdom.ContributorName, wisdom.IsCurrent, wisdom.CurrentCategories,
+            wisdom.FurtherReading.Select(item => new FurtherReadingResponse(item.English, item.Serbian)).ToArray())).ToArray();
+    }
+
     public async Task<IReadOnlyList<FurtherReading>> ListFurtherReadingAsync(CancellationToken cancellationToken) =>
         (await context.Wisdoms.AsNoTracking()
             .Select(wisdom => wisdom.FurtherReading)
@@ -88,17 +112,24 @@ public sealed class WisdomRepository(BenevolenceContext context) : IWisdomReposi
 
         var offset = (long)(page - 1) * pageSize;
         if (offset >= totalCount) return ([], totalCount);
-        var items = await query.Skip((int)offset).Take(pageSize)
-            .Select(wisdom => new WisdomSummaryResponse(
+        var rows = await query.Skip((int)offset).Take(pageSize)
+            .Select(wisdom => new
+            {
                 wisdom.Id,
                 wisdom.AuthorId,
-                wisdom.Author.Name,
+                AuthorName = wisdom.Author.Name,
                 wisdom.Quote,
                 wisdom.Category,
                 wisdom.ContributorName,
-                wisdom.TodaySelections.Any(),
-                wisdom.TodaySelections.Select(today => today.Type).ToArray()))
+                IsCurrent = wisdom.TodaySelections.Any(),
+                CurrentCategories = wisdom.TodaySelections.Select(today => today.Type).ToArray(),
+                wisdom.FurtherReading,
+            })
             .ToListAsync(cancellationToken);
+        var items = rows.Select(wisdom => new WisdomSummaryResponse(
+            wisdom.Id, wisdom.AuthorId, wisdom.AuthorName, wisdom.Quote, wisdom.Category,
+            wisdom.ContributorName, wisdom.IsCurrent, wisdom.CurrentCategories,
+            wisdom.FurtherReading.Select(item => new FurtherReadingResponse(item.English, item.Serbian)).ToArray())).ToArray();
         return (items, totalCount);
     }
 

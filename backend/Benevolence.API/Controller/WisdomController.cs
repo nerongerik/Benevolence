@@ -10,6 +10,10 @@ namespace Benevolence.API.Controller;
 [Route("api/wisdom")]
 public sealed class WisdomController(IWisdomService service) : ControllerBase
 {
+    [HttpGet("all")]
+    public async Task<ActionResult<IReadOnlyList<WisdomSummaryResponse>>> ListAll(CancellationToken cancellationToken) =>
+        Ok(await service.ListAllAsync(cancellationToken));
+
     [HttpGet("further-reading")]
     public async Task<ActionResult<IReadOnlyList<FurtherReadingResponse>>> FurtherReading(CancellationToken cancellationToken) =>
         Ok(await service.ListFurtherReadingAsync(cancellationToken));

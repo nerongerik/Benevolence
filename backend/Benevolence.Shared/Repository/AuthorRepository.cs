@@ -19,6 +19,7 @@ public sealed record RemovedAuthorImage(AuthorMutationStatus Status, AuthorImage
 
 public interface IAuthorRepository
 {
+    Task<IReadOnlyList<AuthorListItemResponse>> ListAllAsync(CancellationToken cancellationToken);
     Task<(IReadOnlyList<AuthorListItemResponse> Items, int TotalCount)> ListAsync(
         string search, string usage, string sort, bool descending, int page, int pageSize, CancellationToken cancellationToken);
     Task<Author?> GetAsync(Guid id, CancellationToken cancellationToken);
@@ -34,6 +35,22 @@ public interface IAuthorRepository
 
 public sealed class AuthorRepository(BenevolenceContext context) : IAuthorRepository
 {
+    public async Task<IReadOnlyList<AuthorListItemResponse>> ListAllAsync(CancellationToken cancellationToken)
+    {
+        var rows = await context.Authors.AsNoTracking()
+            .OrderBy(author => author.Name[0]).ThenBy(author => author.Id)
+            .Select(author => new
+            {
+                author.Id,
+                author.Name,
+                author.Images,
+                WisdomCount = author.Wisdoms.Count,
+            })
+            .ToListAsync(cancellationToken);
+        return rows.Select(author => new AuthorListItemResponse(
+            author.Id, author.Name, author.Images.Select(image => image.Url).ToArray(), author.WisdomCount)).ToArray();
+    }
+
     public async Task<(IReadOnlyList<AuthorListItemResponse> Items, int TotalCount)> ListAsync(
         string search, string usage, string sort, bool descending, int page, int pageSize, CancellationToken cancellationToken)
     {

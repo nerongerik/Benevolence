@@ -1,26 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { authorClient } from '../helpers/authors.mjs';
 import { wisdomClient } from '../helpers/wisdoms.mjs';
-import { fetchAllPages, summarizeWisdom } from '../helpers/dashboardData.mjs';
+import { summarizeWisdom } from '../helpers/dashboardData.mjs';
 import { AuthErrorCode } from '../helpers/editorAuth.mjs';
 import { useSession } from './SessionContext';
 
 const DashboardDataContext = createContext(null);
-const withoutReadings = (current, removed) => {
-  const result = [...current];
-  for (const old of removed) {
-    const index = result.findIndex(item => item.english === old.english && item.serbian === old.serbian);
-    if (index >= 0) result.splice(index, 1);
-  }
-  return result;
-};
-
 export function DashboardDataProvider({ children }) {
   const restoreSession = useSession().restore;
   const [authors, setAuthors] = useState(null);
   const [wisdoms, setWisdoms] = useState(null);
-  const [readings, setReadings] = useState(null);
   const [errors, setErrors] = useState({});
+  const readings = useMemo(() => wisdoms?.flatMap(wisdom => wisdom.furtherReading) ?? null, [wisdoms]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,14 +22,13 @@ export function DashboardDataProvider({ children }) {
         else setErrors(current => ({ ...current, [name]: error }));
       });
     };
-    load('authors', () => fetchAllPages(options => authorClient.list(options), controller.signal), setAuthors);
-    load('wisdoms', () => fetchAllPages(options => wisdomClient.list(options), controller.signal), setWisdoms);
-    load('readings', () => wisdomClient.furtherReading(), setReadings);
+    load('authors', () => authorClient.listAll(controller.signal), setAuthors);
+    load('wisdoms', () => wisdomClient.listAll(controller.signal), setWisdoms);
     return () => controller.abort();
   }, [restoreSession]);
 
   const value = useMemo(() => ({
-    authors, wisdoms, readings, errors, ready: authors !== null && wisdoms !== null && (readings !== null || Boolean(errors.readings)),
+    authors, wisdoms, readings, errors, ready: authors !== null && wisdoms !== null,
     saveAuthor: detail => {
       setAuthors(current => current?.some(author => author.id === detail.id)
         ? current.map(author => author.id === detail.id
@@ -48,7 +38,7 @@ export function DashboardDataProvider({ children }) {
         ? { ...wisdom, authorName: detail.name } : wisdom));
     },
     deleteAuthor: id => setAuthors(current => current?.filter(author => author.id !== id)),
-    saveWisdom: (detail, previousReadings = []) => {
+    saveWisdom: detail => {
       setWisdoms(current => {
         const previous = current?.find(wisdom => wisdom.id === detail.id);
         const summary = summarizeWisdom(detail, previous);
@@ -59,14 +49,12 @@ export function DashboardDataProvider({ children }) {
         const delta = (previousAuthorId === author.id ? -1 : 0) + (detail.authorId === author.id ? 1 : 0);
         return delta ? { ...author, wisdomCount: author.wisdomCount + delta } : author;
       }));
-      setReadings(current => current === null ? current : [...withoutReadings(current, previousReadings), ...detail.furtherReading]);
     },
-    deleteWisdom: (id, previousReadings = []) => {
+    deleteWisdom: id => {
       const removed = wisdoms?.find(wisdom => wisdom.id === id);
       setWisdoms(current => current?.filter(wisdom => wisdom.id !== id));
       if (removed) setAuthors(current => current?.map(author => author.id === removed.authorId
         ? { ...author, wisdomCount: Math.max(0, author.wisdomCount - 1) } : author));
-      setReadings(current => current === null ? current : withoutReadings(current, previousReadings));
     },
     forceWisdom: id => setWisdoms(current => current?.map(wisdom => ({
       ...wisdom, isCurrent: wisdom.id === id,

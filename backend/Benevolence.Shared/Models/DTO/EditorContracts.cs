@@ -78,7 +78,8 @@ public sealed record WisdomSummaryResponse(
     string Category,
     string? ContributorName,
     bool IsCurrent,
-    IReadOnlyList<string> CurrentCategories);
+    IReadOnlyList<string> CurrentCategories,
+    IReadOnlyList<FurtherReadingResponse> FurtherReading);
 
 public sealed record WisdomDetailResponse(
     Guid Id,

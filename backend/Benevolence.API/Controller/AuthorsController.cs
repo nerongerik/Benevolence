@@ -9,6 +9,10 @@ namespace Benevolence.API.Controller;
 [Route("api/authors")]
 public sealed class AuthorsController(IAuthorService service) : ControllerBase
 {
+    [HttpGet("all")]
+    public async Task<ActionResult<IReadOnlyList<AuthorListItemResponse>>> ListAll(CancellationToken cancellationToken) =>
+        Ok(await service.ListAllAsync(cancellationToken));
+
     [HttpGet]
     public async Task<ActionResult<PagedResponse<AuthorListItemResponse>>> List(
         [FromQuery, StringLength(AuthorService.MaximumSearchLength)] string search = "",

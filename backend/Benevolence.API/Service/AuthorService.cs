@@ -23,6 +23,7 @@ public sealed record AuthorOperationResult<T>(AuthorOperationStatus Status, T? V
 
 public interface IAuthorService
 {
+    Task<IReadOnlyList<AuthorListItemResponse>> ListAllAsync(CancellationToken cancellationToken);
     Task<PagedResponse<AuthorListItemResponse>> ListAsync(
         string search, string usage, string sort, string direction, int page, int pageSize, CancellationToken cancellationToken);
     Task<AuthorDetailResponse?> GetAsync(Guid id, CancellationToken cancellationToken);
@@ -51,6 +52,9 @@ public sealed class AuthorService(
     TimeProvider timeProvider,
     ILogger<AuthorService> logger) : IAuthorService
 {
+    public Task<IReadOnlyList<AuthorListItemResponse>> ListAllAsync(CancellationToken cancellationToken) =>
+        repository.ListAllAsync(cancellationToken);
+
     public const int DefaultPageSize = 20;
     public const int MaximumPageSize = 100;
     public const int MaximumSearchLength = 200;

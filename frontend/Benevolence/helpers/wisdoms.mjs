@@ -9,6 +9,15 @@ const reading = value => value && (typeof value.english === 'string' || value.en
   (value.english === null || singleLine(value.english)) &&
   (value.serbian === null || singleLine(value.serbian)) &&
   (value.english?.trim() || value.serbian?.trim());
+const wisdomSummary = item => guid.test(item?.id) && guid.test(item.authorId) &&
+  localized(item.authorName) && localized(item.quote) &&
+  wisdomCategories.some(category => category.value === item.category) &&
+  (typeof item.contributorName === 'string' || item.contributorName === null) &&
+  typeof item.isCurrent === 'boolean' &&
+  Array.isArray(item.currentCategories) &&
+  item.currentCategories.every(type => wisdomCategories.some(category => category.value === type)) &&
+  item.isCurrent === (item.currentCategories.length > 0) &&
+  Array.isArray(item.furtherReading) && item.furtherReading.every(reading);
 
 export const furtherReadingSuggestions = (items, language, prefix) => {
   const normalize = value => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -156,6 +165,11 @@ export const createWisdomClient = (auth = editorAuth) => {
     body: JSON.stringify(body),
   });
   return {
+    listAll: async signal => {
+      const value = await (await checked(await auth.authenticatedFetch('/api/wisdom/all', { signal }))).json();
+      if (!Array.isArray(value) || !value.every(wisdomSummary)) throw new WisdomError(WisdomErrorCode.INVALID);
+      return value;
+    },
     furtherReading: () => readingCache ??= (async () => {
       const value = await (await checked(await auth.authenticatedFetch('/api/wisdom/further-reading'))).json();
       if (!Array.isArray(value) || !value.every(item => item &&
@@ -169,12 +183,7 @@ export const createWisdomClient = (auth = editorAuth) => {
       const response = await checked(await auth.authenticatedFetch(`/api/wisdom?${query}`, { signal }));
       const value = await response.json();
       if (!value || !Array.isArray(value.items) || value.page !== page || value.pageSize !== pageSize ||
-        !Number.isInteger(value.totalCount) || value.totalCount < 0 || !value.items.every(item =>
-          guid.test(item?.id) && guid.test(item.authorId) && localized(item.authorName) && localized(item.quote) &&
-          wisdomCategories.some(category => category.value === item.category) &&
-          (typeof item.contributorName === 'string' || item.contributorName === null) && typeof item.isCurrent === 'boolean' &&
-          Array.isArray(item.currentCategories) && item.currentCategories.every(type => wisdomCategories.some(category => category.value === type)) &&
-          item.isCurrent === (item.currentCategories.length > 0))) {
+        !Number.isInteger(value.totalCount) || value.totalCount < 0 || !value.items.every(wisdomSummary)) {
         throw new WisdomError(WisdomErrorCode.INVALID);
       }
       return value;
