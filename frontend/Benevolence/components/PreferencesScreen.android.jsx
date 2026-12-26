@@ -35,7 +35,7 @@ const contactUrls = {
   [Language.ENGLISH]: 'https://www.dobrotoljublje.com/contact?language=en',
   [Language.SERBIAN]: 'https://www.dobrotoljublje.com/contact?language=sr',
 };
-const sourceUrl = 'https://www.github.com/nerongerik/Benevolence';
+const developerUrl = 'https://www.github.com/nerongerik';
 const applicationId = Constants.expoConfig?.android?.package ?? 'com.nerongerik.benevolence';
 
 const openNotificationSettings = async () => {
@@ -159,7 +159,7 @@ export default function PreferencesScreen() {
           <View style={styles.footer}>
             <Text style={styles.footerText}>
               {t.developer}
-              <Text accessibilityRole="link" onPress={() => Linking.openURL(sourceUrl)} style={styles.footerLink}>nerongerik</Text>
+              <Text accessibilityRole="link" onPress={() => Linking.openURL(developerUrl)} style={styles.footerLink}>nerongerik</Text>
             </Text>
           </View>
         </ScrollView>

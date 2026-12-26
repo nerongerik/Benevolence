@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   sectionHeading: { color: 'rgba(255,250,240,0.91)', fontFamily: fonts.editorial, fontSize: 17, letterSpacing: -0.45, marginBottom: 9, marginLeft: -4 },
   body: { color: 'rgba(255,250,240,0.68)', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 22 },
   disclaimerSection: { paddingTop: 10 },
-  disclaimer: { fontSize: 10, lineHeight: 10, textAlign: 'center' },
+  disclaimer: { fontSize: 10, lineHeight: 15, opacity: 0.75, textAlign: 'center' },
   readingRow: { flexDirection: 'row', gap: 7, marginBottom: 9, paddingLeft: 4 },
   readingNumber: { color: '#e2b878', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, width: 16 },
   readingText: { color: 'rgba(255,250,240,0.68)', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
