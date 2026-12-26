@@ -110,7 +110,7 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
                 <Text style={styles.actionText}>{text(language, 'saveWisdom')}</Text>
               </Pressable>
             </View>
-            <View style={styles.section}>
+            <View style={[styles.section, styles.disclaimerSection]}>
               <Text style={[styles.body, styles.disclaimer]}>{text(language, 'wisdomDisclaimer')}</Text>
             </View>
           </ScrollView>
@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
   countdown: { textAlign: 'center' },
   sectionHeading: { color: 'rgba(255,250,240,0.91)', fontFamily: fonts.editorial, fontSize: 17, letterSpacing: -0.45, marginBottom: 9, marginLeft: -4 },
   body: { color: 'rgba(255,250,240,0.68)', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 22 },
-  disclaimer: { fontSize: 10, textAlign: 'center' },
+  disclaimerSection: { paddingTop: 10 },
+  disclaimer: { fontSize: 10, lineHeight: 10, textAlign: 'center' },
   readingRow: { flexDirection: 'row', gap: 7, marginBottom: 9, paddingLeft: 4 },
   readingNumber: { color: '#e2b878', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20, width: 16 },
   readingText: { color: 'rgba(255,250,240,0.68)', flex: 1, fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
   signature: { color: 'rgba(255,250,240,0.72)', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 22 },
   signatureBadge: { backgroundColor: 'rgba(216,174,112,0.14)', borderColor: 'rgba(216,174,112,0.35)', borderRadius: 6, borderWidth: 1, maxWidth: '100%', paddingHorizontal: 7, paddingVertical: 2 },
   signatureName: { color: '#e7c48e', fontFamily: fonts.editorial, fontSize: 13, lineHeight: 20 },
-  actionSection: { alignItems: 'center', borderBottomWidth: 0, flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  actionSection: { alignItems: 'center', borderBottomWidth: 0, flexDirection: 'row', gap: 10, justifyContent: 'center', paddingBottom: 12 },
   action: { alignItems: 'center', backgroundColor: '#d8ae70', borderColor: '#d8ae70', borderRadius: 3, borderWidth: 1, flexDirection: 'row', gap: 9, minHeight: 48, paddingHorizontal: 20 },
   actionPressed: { backgroundColor: '#c49a5f', borderColor: '#c49a5f' },
   shareIcon: { height: 20, position: 'relative', width: 20 },
