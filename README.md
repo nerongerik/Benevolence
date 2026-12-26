@@ -25,7 +25,7 @@ The repository is public for transparency and learning purposes only.
 
 ## Installation
 
-Benevolence 1.0 is live and ready to use!
+Benevolence 1.1 is live and ready to use!
 
 Check out the website at https://www.dobrotoljublje.com
 
