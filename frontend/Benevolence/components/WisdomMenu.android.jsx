@@ -5,6 +5,7 @@ import { AccessibilityInfo, Animated, Easing, findNodeHandle, Modal, PanResponde
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { text } from '../constants/strings.mjs';
 import { fonts } from '../constants/theme';
+import { isCurrentDailyWisdom } from '../helpers/durableState.mjs';
 import { currentLanguageFurtherReading, isHttpUrl, nextWisdomCountdown } from '../helpers/wisdomPresentation.mjs';
 
 const savePath = 'M896.128 661.12v234.688H128V661.12h85.312v149.312h597.44V661.12h85.376zM554.496 128v408.896l119.36-119.296 60.288 60.352-199.488 199.552a32 32 0 0 1-45.312 0L289.92 477.952l60.288-60.352 119.04 118.976V128h85.312z';
@@ -80,7 +81,9 @@ export default function WisdomMenu({ language, onClose, onSave, onShare, visible
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.scrollContent} nestedScrollEnabled style={styles.scroll}>
-            <View style={[styles.section, styles.countdownSection]}><Text style={[styles.body, styles.countdown]}>{text(language, 'nextWisdom')} {countdownClock}</Text><View style={styles.divider} /></View>
+            <View style={[styles.section, styles.countdownSection]}><Text style={[styles.body, styles.countdown]}>{isCurrentDailyWisdom(wisdom, countdownNow)
+              ? `${text(language, 'nextWisdom')} ${countdownClock}`
+              : text(language, 'todaysWisdomPending')}</Text><View style={styles.divider} /></View>
             {elaboration && <View style={styles.section}><Text style={styles.sectionHeading}>{text(language, 'editorialNote')}</Text><Text style={styles.body}>{elaboration}</Text><View style={styles.divider} /></View>}
             {reading.length > 0 && <View style={styles.section}><Text style={styles.sectionHeading}>{text(language, 'furtherReading')}</Text>{reading.map((item, index) => <View key={`${index}:${item}`} style={styles.readingRow}><Text style={styles.readingNumber}>{index + 1}.</Text>{isHttpUrl(item) ? <Link href={item} style={styles.readingLink}>{item}</Link> : <Text style={styles.readingText}>{item}</Text>}</View>)}<View style={styles.divider} /></View>}
             {wisdom.contributor && <View style={styles.section}>

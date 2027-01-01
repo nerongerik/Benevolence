@@ -18,6 +18,7 @@ import {
   defaultOnboarding,
   defaultPreferences,
   hydrateDurableState,
+  isCurrentDailyWisdom,
   millisecondsUntilNextUtcDay,
   recordWisdomEntry,
   NotificationPreference,
@@ -59,7 +60,6 @@ export const AppStateProvider = ({ children }) => {
   const abortRef = useRef(null);
   const cacheWriterRef = useRef(null);
   const revealWriterRef = useRef(null);
-  const invalidCacheDayRef = useRef(null);
 
   const submitConsumerMutation = useCallback(async (command, minimumVersion = 0) => {
     const mutationVersion = await consumerMutationWriterRef.current?.(minimumVersion);
@@ -118,11 +118,9 @@ export const AppStateProvider = ({ children }) => {
     const token = requestGateRef.current.begin();
     const audience = preferencesRef.current.wisdomPreference || 'universal';
     const now = new Date();
-    const today = utcDay(now);
     const previousReveal = revealRef.current.entries[audience];
-    const accessedToday = previousReveal && utcDay(previousReveal.lastEnteredAtUtc) === today;
+    const accessedToday = previousReveal && utcDay(previousReveal.lastEnteredAtUtc) === utcDay(now);
     const cached = !force && (!startup || accessedToday) ? selectCachedWisdomEntry(cacheRef.current, audience, now) : null;
-    invalidCacheDayRef.current = null;
     if (cached) {
       setWisdomState({
         status: 'ready',
@@ -134,28 +132,39 @@ export const AppStateProvider = ({ children }) => {
       setReveal(previousReveal ?? null);
       return;
     }
-    if (!force && startup && accessedToday) {
-      invalidCacheDayRef.current = today;
-      setWisdomState({ ...loadingWisdom, status: 'error', error: ApiErrorCode.INVALID });
-      return;
-    }
-
     const abortController = new AbortController();
     abortRef.current = abortController;
-    setWisdomState(loadingWisdom);
+    setWisdomState(state => state.status === 'ready' && state.wisdom?.audience === audience
+      ? state : loadingWisdom);
 
     try {
       const wisdom = await fetchDailyWisdom({ type: audience, signal: abortController.signal });
       if (!requestGateRef.current.isCurrent(token) || preferencesRef.current.wisdomPreference !== audience) return;
 
-      const entry = { audience, fetchedUtcDay: utcDay(), wisdom, displayedImageUrl: null };
+      if (!isCurrentDailyWisdom(wisdom)) {
+        const previous = cacheRef.current.entries[audience];
+        if (previous?.wisdom?.audience === audience && previous.fetchedUtcDay === utcDay(previous.wisdom.selection.selectedAtUtc)) {
+          setReveal(revealRef.current.entries[audience] ?? null);
+          setWisdomState(state => state.status === 'ready' && state.wisdom?.audience === audience ? state : {
+            status: 'ready', wisdom: previous.wisdom, error: null,
+            fetchedUtcDay: previous.fetchedUtcDay, displayedImageUrl: previous.displayedImageUrl,
+          });
+        } else {
+          setWisdomState(state => state.status === 'ready' && state.wisdom?.audience === audience ? state : {
+            ...loadingWisdom, status: 'error', error: 'todaysWisdomPending',
+          });
+        }
+        return;
+      }
+
+      const entry = { audience, fetchedUtcDay: utcDay(wisdom.selection.selectedAtUtc), wisdom, displayedImageUrl: null };
       cacheRef.current = { version: 2, entries: { ...cacheRef.current.entries, [audience]: entry } };
       setReveal(revealRef.current.entries[audience] ?? null);
       setWisdomState({ status: 'ready', wisdom, error: null, fetchedUtcDay: entry.fetchedUtcDay, displayedImageUrl: null });
       void cacheWriterRef.current(cacheRef.current);
     } catch (error) {
       if (abortController.signal.aborted || !requestGateRef.current.isCurrent(token)) return;
-      setWisdomState({
+      setWisdomState(state => state.status === 'ready' && state.wisdom?.audience === audience ? state : {
         ...loadingWisdom,
         status: 'error',
         error: Object.values(ApiErrorCode).includes(error?.code) ? error.code : ApiErrorCode.NETWORK,
@@ -218,11 +227,17 @@ export const AppStateProvider = ({ children }) => {
       }, millisecondsUntilNextUtcDay() + 1000);
     };
     scheduleRollover();
+    const retryTimer = setInterval(() => {
+      if (AppState.currentState === 'active' && !abortRef.current &&
+        !selectCachedWisdomEntry(cacheRef.current, preferencesRef.current.wisdomPreference)) {
+        void loadWisdom({ force: true });
+      }
+    }, 60_000);
 
     const subscription = AppState.addEventListener('change', nextState => {
       notificationReconcilerRef.current.setForeground(nextState === 'active');
       if (nextState !== 'active') return;
-      if (!abortRef.current && invalidCacheDayRef.current !== utcDay() &&
+      if (!abortRef.current &&
         !selectCachedWisdomEntry(cacheRef.current, preferencesRef.current.wisdomPreference)) loadWisdom();
     });
     const networkSubscription = Network.addNetworkStateListener(state => {
@@ -238,6 +253,7 @@ export const AppStateProvider = ({ children }) => {
 
     return () => {
       clearTimeout(timer);
+      clearInterval(retryTimer);
       subscription.remove();
       networkSubscription.remove();
       tokenSubscription?.remove();
