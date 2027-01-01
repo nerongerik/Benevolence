@@ -240,8 +240,11 @@ export const createSerializedWriter = (storage, key) => {
 export const selectCachedWisdomEntry = (cache, audience, now = new Date()) => {
   const entry = cache?.entries?.[audience];
   return entry?.audience === audience && entry.fetchedUtcDay === utcDay(now) &&
-    isDailyWisdom(entry.wisdom) && entry.wisdom.audience === audience ? entry : null;
+    isCurrentDailyWisdom(entry.wisdom, now) && entry.wisdom.audience === audience ? entry : null;
 };
+
+export const isCurrentDailyWisdom = (wisdom, now = new Date()) =>
+  isDailyWisdom(wisdom) && utcDay(wisdom.selection.selectedAtUtc) === utcDay(now);
 
 export const selectCachedWisdom = (cache, audience = WisdomPreference.UNIVERSAL, now = new Date()) =>
   selectCachedWisdomEntry(cache, audience, now)?.wisdom ?? null;
